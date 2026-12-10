@@ -17,6 +17,13 @@ jobs:
           curl -L -o app/src/main/assets/imagefs.txz "https://media.githubusercontent.com/media/coffincolors/winlator/main/app/src/main/assets/imagefs.txz"
           ls -lh app/src/main/assets/imagefs.txz
           test $(stat -c%s app/src/main/assets/imagefs.txz) -gt 100000000
+      - name: Download proton-9.0-x86_64.txz
+        run: |
+          curl -L -o app/src/main/assets/proton-9.0-x86_64.txz "https://github.com/StevenMXZ/Winlator-Contents/releases/download/1.0/Proton.9.0-x86_64.wcp"
+          ls -lh app/src/main/assets/proton-9.0-x86_64.txz
+          file app/src/main/assets/proton-9.0-x86_64.txz
+          test $(stat -c%s app/src/main/assets/proton-9.0-x86_64.txz) -gt 50000000
+          tar -tJf app/src/main/assets/proton-9.0-x86_64.txz | grep -q "lib/wine/x86_64-windows"
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
