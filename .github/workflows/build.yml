@@ -6,8 +6,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Init submodule OpenXR-SDK
-        run: git submodule update --init --recursive || echo "submodule not available, continuing"
+      - name: Fetch native dependencies
+        run: |
+          rm -rf app/src/main/cpp/OpenXR-SDK app/src/main/cpp/sdl2
+          git clone --depth 1 https://github.com/KhronosGroup/OpenXR-SDK.git app/src/main/cpp/OpenXR-SDK
+          git clone --depth 1 --branch release-2.30.x https://github.com/libsdl-org/SDL.git app/src/main/cpp/sdl2
+          ls app/src/main/cpp/OpenXR-SDK/CMakeLists.txt app/src/main/cpp/sdl2/CMakeLists.txt
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
