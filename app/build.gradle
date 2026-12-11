@@ -31,7 +31,7 @@ android {
 
         targetSdkVersion 28
 
-        versionCode 20
+        versionCode 21 // HT v10 (was 20)
         versionName "Cmod-v13.1"
 
         // External native build from Winlator

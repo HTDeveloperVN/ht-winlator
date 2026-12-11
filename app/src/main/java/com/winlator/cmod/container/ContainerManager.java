@@ -33,6 +33,11 @@ import java.util.Comparator;
 import java.util.concurrent.Executors;
 
 public class ContainerManager {
+    // HT v10: reason for the last createContainer() failure (a R.string id,
+    // 0 = unknown). Read by ContainerDetailFragment to tell the user why
+    // instead of failing silently.
+    public int lastErrorResId = 0;
+
     private final ArrayList<Container> containers = new ArrayList<>();
     private int maxContainerId = 0;
     private final File homeDir;
@@ -129,7 +134,11 @@ public class ContainerManager {
             data.put("id", id);
 
             File containerDir = new File(homeDir, ImageFs.USER+"-"+id);
-            if (!containerDir.mkdirs()) return null;
+            if (!containerDir.mkdirs()) {
+                lastErrorResId = R.string.container_mkdir_failed;
+                Log.e("ContainerManager", "createContainer: cannot create dir " + containerDir.getPath());
+                return null;
+            }
 
             Container container = new Container(id, this);
             container.setRootDir(containerDir);
@@ -138,6 +147,7 @@ public class ContainerManager {
             container.setWineVersion(data.getString("wineVersion"));
 
             if (!extractContainerPatternFile(container, container.getWineVersion(), contentsManager, containerDir, null)) {
+                Log.e("ContainerManager", "createContainer: extractContainerPatternFile failed, wine=" + container.getWineVersion());
                 FileUtils.delete(containerDir);
                 return null;
             }
@@ -264,7 +274,13 @@ public class ContainerManager {
 
         if (!result) {
             File containerPatternFile = new File(wineInfo.path + "/prefixPack.txz");
+            if (!containerPatternFile.isFile()) {
+                // HT v10: Proton/prefixPack missing — the most common cause, say so.
+                lastErrorResId = R.string.container_proton_missing;
+                Log.e("ContainerManager", "extractContainerPatternFile: prefixPack.txz missing for wine=" + wineVersion);
+            }
             result = TarCompressorUtils.extract(TarCompressorUtils.Type.XZ, containerPatternFile, containerDir);
+            if (!result && lastErrorResId == 0) lastErrorResId = R.string.container_extract_failed;
         }
 
         if (result) {
@@ -277,6 +293,8 @@ public class ContainerManager {
                 extractCommonDlls(wineInfo, "i386-windows", "syswow64", containerDir, onExtractFileListener);
             }
             catch (JSONException e) {
+                lastErrorResId = R.string.container_extract_failed;
+                Log.e("ContainerManager", "extractContainerPatternFile: extractCommonDlls failed", e);
                 return false;
             }
         }

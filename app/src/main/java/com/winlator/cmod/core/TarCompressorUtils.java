@@ -117,6 +117,7 @@ public abstract class TarCompressorUtils {
             return extract(type, context.getAssets().open(assetFile), destination, onExtractFileListener);
         }
         catch (IOException e) {
+            Log.e("TarCompressorUtils", "extract: cannot open asset " + assetFile, e);
             return false;
         }
     }
@@ -135,6 +136,7 @@ public abstract class TarCompressorUtils {
             }
         }
         catch (FileNotFoundException e) {
+            Log.e("TarCompressorUtils", "extract: source file not found", e);
             return false;
         }
     }
@@ -153,6 +155,7 @@ public abstract class TarCompressorUtils {
             return extract(type, new BufferedInputStream(new FileInputStream(source), StreamUtils.BUFFER_SIZE), destination, onExtractFileListener);
         }
         catch (FileNotFoundException e) {
+            Log.e("TarCompressorUtils", "extract: source file not found", e);
             return false;
         }
     }
@@ -190,6 +193,7 @@ public abstract class TarCompressorUtils {
             return true;
         }
         catch (IOException e) {
+            Log.e("TarCompressorUtils", "extract failed: " + destination.getPath(), e);
             e.printStackTrace();
             return false;
         }

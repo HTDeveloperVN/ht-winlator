@@ -499,6 +499,14 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
             shortcut = new Shortcut(container, new File(shortcutPath));
         }
 
+        // HT v10: direct exe launch from another app (extra "exe_path", e.g.
+        // "D:\\Games\\My Game\\game.exe"). Only used when no shortcut was given.
+        String exePath = getIntent().getStringExtra("exe_path");
+        if (shortcut == null && exePath != null && !exePath.isEmpty()) {
+            shortcut = createDirectExeShortcut(container, exePath);
+            if (shortcut != null) shortcutName = FileUtils.getName(exePath);
+        }
+
         firstTimeBoot = container.getExtra("appVersion").isEmpty();
 
         String wineVersion = container.getWineVersion();
@@ -688,19 +696,24 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
                 simulateConfirmInputControlsDialog();
             }
             Executors.newSingleThreadExecutor().execute(() -> {
-
-                setupWineSystemFiles();
-                extractArm64ecInputDLLs(); // REQUIRED: Uses updated xinput1_3 main.c from x86_64 build, prevents crashes with 3+ players, avoids need for input shim dlls.
-//                extractx86_64InputDlls(); // Not needed but just in case.
-                extractGraphicsDriverFiles();
-                changeWineAudioDriver();
-
+                // HT v10: report each step instead of spinning silently, and never die
+                // silently — a startup crash used to leave the "Starting up..." spinner
+                // rotating forever with no message.
                 try {
+                    preloaderDialog.setTextOnUiThread(R.string.starting_up_step_files);
+                    setupWineSystemFiles();
+                    preloaderDialog.setTextOnUiThread(R.string.starting_up_step_graphics);
+                    extractArm64ecInputDLLs(); // REQUIRED: Uses updated xinput1_3 main.c from x86_64 build, prevents crashes with 3+ players, avoids need for input shim dlls.
+//                extractx86_64InputDlls(); // Not needed but just in case.
+                    extractGraphicsDriverFiles();
+                    changeWineAudioDriver();
+                    preloaderDialog.setTextOnUiThread(R.string.starting_up_step_wine);
                     setupXEnvironment();
-                } catch (PackageManager.NameNotFoundException e) {
-                    throw new RuntimeException(e);
+                } catch (Exception e) {
+                    Log.e("XServerDisplayActivity", "Failed to start Wine/container", e);
+                    preloaderDialog.closeOnUiThread();
+                    runOnUiThread(() -> ContentDialog.alert(XServerDisplayActivity.this, getString(R.string.startup_failed), () -> finish()));
                 }
-
             });
         };
 
@@ -711,6 +724,31 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
               runnable.run();
     }
 
+    // HT v10: build a temporary Shortcut for a raw exe path, so another app
+    // (e.g. HT Game Hub) can start a game with an "exe_path" extra without a
+    // pre-made .desktop file. Returns null on failure; the caller then falls
+    // back to opening wfm.exe as before.
+    private Shortcut createDirectExeShortcut(Container container, String exePath) {
+        try {
+            File desktopFile = new File(getCacheDir(), "ht-direct-exe.desktop");
+            String content = "[Desktop Entry]\n"
+                    + "Name=" + FileUtils.getName(exePath) + "\n"
+                    + "Exec=wine " + exePath.replace("\\", "\\\\") + "\n"
+                    + "Type=Application\n"
+                    + "StartupNotify=true\n"
+                    + "Path=" + FileUtils.getDirname(exePath) + "\n"
+                    + "Icon=\n"
+                    + "StartupWMClass=" + FileUtils.getName(exePath) + "\n\n"
+                    + "[Extra Data]\n"
+                    + "container_id:" + container.id + "\n";
+            if (!FileUtils.writeString(desktopFile, content)) return null;
+            return new Shortcut(container, desktopFile);
+        } catch (Exception e) {
+            Log.e("XServerDisplayActivity", "Failed to create direct exe shortcut for: " + exePath, e);
+            return null;
+        }
+    }
+
     // Method to parse container_id from .desktop file
     private int parseContainerIdFromDesktopFile(File desktopFile) {
         int containerId = 0;
@@ -718,8 +756,10 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
             try (BufferedReader reader = new BufferedReader(new FileReader(desktopFile))) {
                 String line;
                 while ((line = reader.readLine()) != null) {
-                    if (line.startsWith("container_id=")) {
-                        containerId = Integer.parseInt(line.split("=")[1].trim());
+                    // HT v10: accept both "container_id=" and "container_id:" — the app
+                    // writes "container_id:" in .desktop files, the old check never matched.
+                    if (line.startsWith("container_id=") || line.startsWith("container_id:")) {
+                        containerId = Integer.parseInt(line.split("[=:]", 2)[1].trim());
                         break;
                     }
                 }

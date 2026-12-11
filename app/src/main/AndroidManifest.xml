@@ -59,7 +59,7 @@
             android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|smallestScreenSize|density|navigation">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
-                <category android:name="android.intent.category.LAUNCHER"/>
+                <!-- HT v10: hidden from launcher — only HT app opens MainActivity via explicit ComponentName -->
             </intent-filter>
         </activity>
 

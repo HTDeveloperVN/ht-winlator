@@ -496,7 +496,7 @@ public class ContainerDetailFragment extends Fragment {
         sStartupSelection.setSelection(previousStartupSelection != -1 ? previousStartupSelection : Container.STARTUP_SELECTION_ESSENTIAL);
 
         final Spinner sBox64Preset = view.findViewById(R.id.SBox64Preset);
-        Box86_64PresetManager.loadSpinner("box64", sBox64Preset, isEditMode() ? container.getBox64Preset() : preferences.getString("box64_preset", Box86_64Preset.COMPATIBILITY));
+        Box86_64PresetManager.loadSpinner("box64", sBox64Preset, isEditMode() ? container.getBox64Preset() : preferences.getString("box64_preset", Box86_64Preset.PERFORMANCE)); // HT v10: default for Dimensity 9300+ (was COMPATIBILITY)
 
         final Spinner sFEXCoreVersion = view.findViewById(R.id.SFEXCoreVersion);
         FEXCoreManager.loadFEXCoreVersion(context, contentsManager, sFEXCoreVersion, container);
@@ -691,13 +691,17 @@ public class ContainerDetailFragment extends Fragment {
 
 
                     manager.createContainerAsync(data, contentsManager, (container) -> {
+                        preloaderDialog.close();
                         if (container != null) {
                             this.container = container;
                             saveWineRegistryKeys(view);
                             FEXCoreManager.saveFEXCoreSpinners(container, sFEXCoreTSOPreset, sFEXCoreMultiBlock, sFEXCoreX87ReducedPrecision);
+                            getActivity().onBackPressed();
+                        } else {
+                            // HT v10: say why instead of silently going back to an empty list.
+                            int errRes = manager.lastErrorResId != 0 ? manager.lastErrorResId : R.string.container_create_failed;
+                            ContentDialog.alert(getContext(), getString(R.string.container_create_failed) + ": " + getString(errRes), null);
                         }
-                        preloaderDialog.close();
-                        getActivity().onBackPressed();
                     });
                 }
             } catch (JSONException e) {

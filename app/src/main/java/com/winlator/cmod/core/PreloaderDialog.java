@@ -43,6 +43,18 @@ public class PreloaderDialog {
         activity.runOnUiThread(() -> show(textResId));
     }
 
+    // HT v10: update the text of an already-showing preloader (show() returns
+    // early when the dialog is showing, so it cannot be used for step updates).
+    public synchronized void setText(int textResId) {
+        if (dialog == null) return;
+        TextView textView = dialog.findViewById(R.id.TextView);
+        if (textView != null) textView.setText(textResId);
+    }
+
+    public void setTextOnUiThread(final int textResId) {
+        activity.runOnUiThread(() -> setText(textResId));
+    }
+
     public synchronized void close() {
         try {
             if (dialog != null) {

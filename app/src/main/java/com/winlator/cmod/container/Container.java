@@ -70,7 +70,7 @@ public class Container {
     private String cpuList;
     private String cpuListWoW64;
     private String desktopTheme = WineThemeManager.DEFAULT_DESKTOP_THEME;
-    private String box64Preset = Box86_64Preset.COMPATIBILITY;
+    private String box64Preset = Box86_64Preset.PERFORMANCE; // HT v10: default for Dimensity 9300+ (was COMPATIBILITY)
     private File rootDir;
     private JSONObject extraData;
     private int rcfileId = 0;

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- HT Winlator v10: bản dịch tiếng Việt cho các chuỗi mới của v10. -->
+<resources>
+    <string name="starting_up_step_files">Đang chuẩn bị file hệ thống… (1/3)</string>
+    <string name="starting_up_step_graphics">Đang nạp driver đồ họa… (2/3)</string>
+    <string name="starting_up_step_wine">Đang mở Wine, chờ game lên… (3/3)</string>
+    <string name="container_create_failed">Không tạo được container</string>
+    <string name="container_mkdir_failed">Không tạo được thư mục container</string>
+    <string name="container_proton_missing">Thiếu file Proton (prefixPack.txz) — cần cài lại Wine/Proton</string>
+    <string name="container_extract_failed">Giải nén file container thất bại (kiểm tra dung lượng trống)</string>
+    <string name="startup_failed">Không khởi động được Wine/container</string>
+</resources>
