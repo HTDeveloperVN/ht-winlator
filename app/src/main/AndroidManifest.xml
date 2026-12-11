@@ -52,7 +52,7 @@
 
         <!-- Main activity -->
         <activity
-            android:name="com.winlator.cmod.MainActivity"
+            android:name="vn.htdeveloper.winlator.MainActivity"
             android:theme="@style/AppTheme.Dark"
             android:screenOrientation="sensor"
             android:exported="true"
@@ -64,17 +64,17 @@
         </activity>
 
         <activity
-            android:name="com.winlator.cmod.BigPictureActivity"
+            android:name="vn.htdeveloper.winlator.BigPictureActivity"
             android:theme="@style/Theme.AppCompat"
             android:exported="false" />
 
         <activity
-            android:name="com.winlator.cmod.TerminalActivity"
+            android:name="vn.htdeveloper.winlator.TerminalActivity"
             android:theme="@style/Theme.AppCompat"
             android:exported="false" />
 
         <activity
-            android:name="com.winlator.cmod.XServerDisplayActivity"
+            android:name="vn.htdeveloper.winlator.XServerDisplayActivity"
             android:theme="@style/AppThemeFullscreen"
             android:launchMode="singleTask"
             android:supportsPictureInPicture="true"
@@ -83,7 +83,7 @@
             android:exported="true" />
 
         <activity
-            android:name="com.winlator.cmod.XrActivity"
+            android:name="vn.htdeveloper.winlator.XrActivity"
             android:theme="@style/AppThemeFullscreen"
             android:launchMode="singleTask"
             android:resizeableActivity="false"
@@ -99,13 +99,13 @@
         </activity>
 
         <activity
-            android:name="com.winlator.cmod.ControlsEditorActivity"
+            android:name="vn.htdeveloper.winlator.ControlsEditorActivity"
             android:theme="@style/AppThemeFullscreen"
             android:screenOrientation="sensorLandscape"
             android:exported="false" />
 
         <activity
-            android:name="com.winlator.cmod.ExternalControllerBindingsActivity"
+            android:name="vn.htdeveloper.winlator.ExternalControllerBindingsActivity"
             android:theme="@style/AppTheme"
             android:screenOrientation="sensor"
             android:exported="false" />
@@ -119,7 +119,7 @@
         <!-- FileProvider for sharing files -->
         <provider
             android:name="androidx.core.content.FileProvider"
-            android:authorities="com.winlator.cmod.tileprovider"
+            android:authorities="vn.htdeveloper.winlator.tileprovider"
             android:exported="false"
             android:grantUriPermissions="true">
             <meta-data
@@ -130,7 +130,7 @@
         <!-- Provider for Winlator’s DocumentProvider or similar usage -->
         <provider
             android:name=".core.WinlatorFilesProvider"
-            android:authorities="com.winlator.cmod.core.WinlatorFilesProvider"
+            android:authorities="vn.htdeveloper.winlator.core.WinlatorFilesProvider"
             android:exported="true"
             android:grantUriPermissions="true"
             android:permission="android.permission.MANAGE_DOCUMENTS">

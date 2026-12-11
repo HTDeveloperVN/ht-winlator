@@ -21,17 +21,17 @@ plugins {
 tasks.register("prepareKotlinBuildScriptModel"){}
 
 android {
-    namespace 'com.winlator.cmod'
+    namespace 'vn.htdeveloper.winlator'
 
     compileSdk 34
 
     defaultConfig {
-        applicationId "com.winlator.cmod"
+        applicationId "vn.htdeveloper.winlator"
         minSdkVersion 26
 
         targetSdkVersion 28
 
-        versionCode 21 // HT v10 (was 20)
+        versionCode 22 // HT v11 rename
         versionName "Cmod-v13.1"
 
         // External native build from Winlator

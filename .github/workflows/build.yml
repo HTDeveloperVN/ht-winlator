@@ -29,17 +29,17 @@ jobs:
           tar -tJf app/src/main/assets/proton-9.0-arm64ec.txz | grep -q "lib/wine"
       - name: Verify v10 patch markers (fail if patch was not applied)
         run: |
-          grep -q "Box86_64Preset.PERFORMANCE" app/src/main/java/com/winlator/cmod/container/Container.java
-          grep -q "Box86_64Preset.PERFORMANCE" app/src/main/java/com/winlator/cmod/ContainerDetailFragment.java
-          grep -q "setTextOnUiThread" app/src/main/java/com/winlator/cmod/core/PreloaderDialog.java
-          grep -q "setTextOnUiThread" app/src/main/java/com/winlator/cmod/XServerDisplayActivity.java
-          grep -q "createDirectExeShortcut" app/src/main/java/com/winlator/cmod/XServerDisplayActivity.java
-          grep -q "lastErrorResId" app/src/main/java/com/winlator/cmod/container/ContainerManager.java
+          grep -q "Box86_64Preset.PERFORMANCE" app/src/main/java/vn/htdeveloper/winlator/container/Container.java
+          grep -q "Box86_64Preset.PERFORMANCE" app/src/main/java/vn/htdeveloper/winlator/ContainerDetailFragment.java
+          grep -q "setTextOnUiThread" app/src/main/java/vn/htdeveloper/winlator/core/PreloaderDialog.java
+          grep -q "setTextOnUiThread" app/src/main/java/vn/htdeveloper/winlator/XServerDisplayActivity.java
+          grep -q "createDirectExeShortcut" app/src/main/java/vn/htdeveloper/winlator/XServerDisplayActivity.java
+          grep -q "lastErrorResId" app/src/main/java/vn/htdeveloper/winlator/container/ContainerManager.java
           grep -q "starting_up_step_files" app/src/main/res/values/strings_ht_v10.xml
           grep -q "HT v10: hidden from launcher" app/src/main/AndroidManifest.xml
           test -f app/src/main/res/values-vi/strings.xml
           test -f app/src/main/res/values-vi/strings_ht_v10.xml
-          grep -q "versionCode 21" app/build.gradle
+          grep -q "versionCode 22" app/build.gradle
           echo "v10 markers OK"
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -57,5 +57,5 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: ht-winlator-v10-debug
+          name: ht-winlator-v11-debug
           path: app/build/outputs/apk/debug/app-debug.apk

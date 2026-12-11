@@ -222,7 +222,7 @@ static void aaudioFlush(AAudioStream *aaudioStream) {
 }
 
 JNIEXPORT jlong JNICALL
-Java_com_winlator_cmod_alsaserver_ALSAClient_simulatedCreate(JNIEnv *env, jobject obj, jint format,
+Java_vn_htdeveloper_winlator_alsaserver_ALSAClient_simulatedCreate(JNIEnv *env, jobject obj, jint format,
                                                              jbyte channelCount, jint sampleRate, jint bufferSize) {
     // 1. Allocate memory for the context struct. We use calloc to ensure all fields are zero-initialized.
     PacerContext *ctx = (PacerContext*)calloc(1, sizeof(PacerContext));
@@ -259,13 +259,13 @@ Java_com_winlator_cmod_alsaserver_ALSAClient_simulatedCreate(JNIEnv *env, jobjec
 }
 
 JNIEXPORT jlong JNICALL
-Java_com_winlator_cmod_alsaserver_ALSAClient_create(JNIEnv *env, jobject obj, jint format,
+Java_vn_htdeveloper_winlator_alsaserver_ALSAClient_create(JNIEnv *env, jobject obj, jint format,
                                                     jbyte channelCount, jint sampleRate, jint bufferSize) {
     return (jlong)aaudioCreate(format, channelCount, sampleRate, bufferSize);
 }
 
 JNIEXPORT jint JNICALL
-Java_com_winlator_cmod_alsaserver_ALSAClient_simulatedWrite(JNIEnv *env, jobject obj, jlong streamPtr, jobject buffer,
+Java_vn_htdeveloper_winlator_alsaserver_ALSAClient_simulatedWrite(JNIEnv *env, jobject obj, jlong streamPtr, jobject buffer,
                                                             jint numFrames) {
     PacerContext *ctx = (PacerContext*)streamPtr;
     if (!ctx || ctx->running != 1) {
@@ -306,7 +306,7 @@ Java_com_winlator_cmod_alsaserver_ALSAClient_simulatedWrite(JNIEnv *env, jobject
 }
 
 JNIEXPORT jint JNICALL
-Java_com_winlator_cmod_alsaserver_ALSAClient_write(JNIEnv *env, jobject obj, jlong streamPtr, jobject buffer,
+Java_vn_htdeveloper_winlator_alsaserver_ALSAClient_write(JNIEnv *env, jobject obj, jlong streamPtr, jobject buffer,
                                                    jint numFrames) {
     AAudioStream *aaudioStream = (AAudioStream*)streamPtr;
     if (aaudioStream) {
@@ -316,7 +316,7 @@ Java_com_winlator_cmod_alsaserver_ALSAClient_write(JNIEnv *env, jobject obj, jlo
 }
 
 JNIEXPORT void JNICALL
-Java_com_winlator_cmod_alsaserver_ALSAClient_simulatedStart(JNIEnv *env, jobject obj, jlong streamPtr) {
+Java_vn_htdeveloper_winlator_alsaserver_ALSAClient_simulatedStart(JNIEnv *env, jobject obj, jlong streamPtr) {
     PacerContext *ctx = (PacerContext*)streamPtr;
     if (!ctx) return;
 
@@ -340,7 +340,7 @@ Java_com_winlator_cmod_alsaserver_ALSAClient_simulatedStart(JNIEnv *env, jobject
 }
 
 JNIEXPORT jint JNICALL
-Java_com_winlator_cmod_alsaserver_ALSAClient_start(JNIEnv *env, jobject obj, jlong mirrorStreamPtr) {
+Java_vn_htdeveloper_winlator_alsaserver_ALSAClient_start(JNIEnv *env, jobject obj, jlong mirrorStreamPtr) {
     AAudioStream *aaudioStream = (AAudioStream*)mirrorStreamPtr;
     if (aaudioStream) {
         return AAudioStream_requestStart(aaudioStream);
@@ -349,7 +349,7 @@ Java_com_winlator_cmod_alsaserver_ALSAClient_start(JNIEnv *env, jobject obj, jlo
 }
 
 JNIEXPORT void JNICALL
-Java_com_winlator_cmod_alsaserver_ALSAClient_simulatedFlush(JNIEnv *env, jobject obj, jlong streamPtr) {
+Java_vn_htdeveloper_winlator_alsaserver_ALSAClient_simulatedFlush(JNIEnv *env, jobject obj, jlong streamPtr) {
     PacerContext *ctx = (PacerContext*)streamPtr;
     if (!ctx) return;
 
@@ -368,13 +368,13 @@ Java_com_winlator_cmod_alsaserver_ALSAClient_simulatedFlush(JNIEnv *env, jobject
 }
 
 JNIEXPORT void JNICALL
-Java_com_winlator_cmod_alsaserver_ALSAClient_flush(JNIEnv *env, jobject obj, jlong mirrorStreamPtr) {
+Java_vn_htdeveloper_winlator_alsaserver_ALSAClient_flush(JNIEnv *env, jobject obj, jlong mirrorStreamPtr) {
     AAudioStream *aaudioStream = (AAudioStream*)mirrorStreamPtr;
     if (aaudioStream) aaudioFlush(aaudioStream);
 }
 
 JNIEXPORT void JNICALL
-Java_com_winlator_cmod_alsaserver_ALSAClient_simulatedPause(JNIEnv *env, jobject obj, jlong streamPtr) {
+Java_vn_htdeveloper_winlator_alsaserver_ALSAClient_simulatedPause(JNIEnv *env, jobject obj, jlong streamPtr) {
     PacerContext *ctx = (PacerContext*)streamPtr;
     // Safety check: We can only pause if the stream is currently running.
     if (!ctx || ctx->running != 1) {
@@ -397,28 +397,28 @@ Java_com_winlator_cmod_alsaserver_ALSAClient_simulatedPause(JNIEnv *env, jobject
 }
 
 JNIEXPORT void JNICALL
-Java_com_winlator_cmod_alsaserver_ALSAClient_pause(JNIEnv *env, jobject obj, jlong mirrorStreamPtr) {
+Java_vn_htdeveloper_winlator_alsaserver_ALSAClient_pause(JNIEnv *env, jobject obj, jlong mirrorStreamPtr) {
     AAudioStream *aaudioStream = (AAudioStream*)mirrorStreamPtr;
     if (aaudioStream) aaudioPause(aaudioStream);
 }
 
 JNIEXPORT void JNICALL
-Java_com_winlator_cmod_alsaserver_ALSAClient_simulatedStop(JNIEnv *env, jobject obj, jlong streamPtr) {
+Java_vn_htdeveloper_winlator_alsaserver_ALSAClient_simulatedStop(JNIEnv *env, jobject obj, jlong streamPtr) {
     // "Stopping" the pacer is functionally the same as "pausing" it.
     // The consumer thread remains alive but idle, ready to be started again later.
     // The real cleanup and thread termination will happen in simulatedClose.
     // So, we can simply call the pause function.
-    Java_com_winlator_cmod_alsaserver_ALSAClient_simulatedPause(env, obj, streamPtr);
+    Java_vn_htdeveloper_winlator_alsaserver_ALSAClient_simulatedPause(env, obj, streamPtr);
 }
 
 JNIEXPORT void JNICALL
-Java_com_winlator_cmod_alsaserver_ALSAClient_stop(JNIEnv *env, jobject obj, jlong mirrorStreamPtr) {
+Java_vn_htdeveloper_winlator_alsaserver_ALSAClient_stop(JNIEnv *env, jobject obj, jlong mirrorStreamPtr) {
     AAudioStream *aaudioStream = (AAudioStream*)mirrorStreamPtr;
     if (aaudioStream) aaudioStop(aaudioStream);
 }
 
 JNIEXPORT void JNICALL
-Java_com_winlator_cmod_alsaserver_ALSAClient_simulatedClose(JNIEnv *env, jobject obj, jlong streamPtr) {
+Java_vn_htdeveloper_winlator_alsaserver_ALSAClient_simulatedClose(JNIEnv *env, jobject obj, jlong streamPtr) {
     PacerContext *ctx = (PacerContext*)streamPtr;
     if (!ctx) return;
 
@@ -470,7 +470,7 @@ Java_com_winlator_cmod_alsaserver_ALSAClient_simulatedClose(JNIEnv *env, jobject
 
 
 JNIEXPORT void JNICALL
-Java_com_winlator_cmod_alsaserver_ALSAClient_close(JNIEnv *env, jobject obj, jlong mirrorStreamPtr) {
+Java_vn_htdeveloper_winlator_alsaserver_ALSAClient_close(JNIEnv *env, jobject obj, jlong mirrorStreamPtr) {
     AAudioStream *aaudioStream = (AAudioStream*)mirrorStreamPtr;
     if (aaudioStream) AAudioStream_close(aaudioStream);
 }
