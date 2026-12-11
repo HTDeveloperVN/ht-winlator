@@ -12,18 +12,21 @@ jobs:
           git clone --depth 1 https://github.com/KhronosGroup/OpenXR-SDK.git app/src/main/cpp/OpenXR-SDK
           git clone --depth 1 --branch release-2.30.x https://github.com/libsdl-org/SDL.git app/src/main/cpp/sdl2
           ls app/src/main/cpp/OpenXR-SDK/CMakeLists.txt app/src/main/cpp/sdl2/CMakeLists.txt
-      - name: Download imagefs.txz
+      - name: Take imagefs and Proton from official APK
         run: |
-          curl -L -o app/src/main/assets/imagefs.txz "https://media.githubusercontent.com/media/coffincolors/winlator/main/app/src/main/assets/imagefs.txz"
-          ls -lh app/src/main/assets/imagefs.txz
-          test $(stat -c%s app/src/main/assets/imagefs.txz) -gt 100000000
-      - name: Download proton-9.0-x86_64.txz
-        run: |
-          curl -L -o app/src/main/assets/proton-9.0-x86_64.txz "https://github.com/StevenMXZ/Winlator-Contents/releases/download/1.0/Proton.9.0-x86_64.wcp"
-          ls -lh app/src/main/assets/proton-9.0-x86_64.txz
-          file app/src/main/assets/proton-9.0-x86_64.txz
+          curl -L -o /tmp/official.apk "https://github.com/coffincolors/winlator/releases/download/cmod_v13.1/Winlator-Cmod-v13.1.1.apk"
+          ls -lh /tmp/official.apk
+          test $(stat -c%s /tmp/official.apk) -gt 600000000
+          unzip -o /tmp/official.apk "assets/imagefs.txz" "assets/proton-9.0-x86_64.txz" "assets/proton-9.0-arm64ec.txz" -d /tmp/official-assets
+          cp /tmp/official-assets/assets/imagefs.txz app/src/main/assets/imagefs.txz
+          cp /tmp/official-assets/assets/proton-9.0-x86_64.txz app/src/main/assets/proton-9.0-x86_64.txz
+          cp /tmp/official-assets/assets/proton-9.0-arm64ec.txz app/src/main/assets/proton-9.0-arm64ec.txz
+          ls -lh app/src/main/assets/imagefs.txz app/src/main/assets/proton-9.0-x86_64.txz app/src/main/assets/proton-9.0-arm64ec.txz
+          test $(stat -c%s app/src/main/assets/imagefs.txz) -gt 180000000
           test $(stat -c%s app/src/main/assets/proton-9.0-x86_64.txz) -gt 50000000
+          test $(stat -c%s app/src/main/assets/proton-9.0-arm64ec.txz) -gt 70000000
           tar -tJf app/src/main/assets/proton-9.0-x86_64.txz | grep -q "lib/wine/x86_64-windows"
+          tar -tJf app/src/main/assets/proton-9.0-arm64ec.txz | grep -q "lib/wine"
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
