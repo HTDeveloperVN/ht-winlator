@@ -31,8 +31,8 @@ android {
 
         targetSdkVersion 28
 
-        versionCode 22 // HT v11 rename
-        versionName "Cmod-v13.1"
+        versionCode 23 // HT v12 label fix
+        versionName "HT-v11"
 
         // External native build from Winlator
         externalNativeBuild {
