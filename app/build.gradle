@@ -31,8 +31,8 @@ android {
 
         targetSdkVersion 28
 
-        versionCode 23 // HT v12 label fix
-        versionName "HT-v11"
+        versionCode 24 // HT Winlator release dong bo
+        versionName "HT-v12"
 
         // External native build from Winlator
         externalNativeBuild {
@@ -56,11 +56,25 @@ android {
     }
 
     // Keep Winlator’s buildTypes
+    signingConfigs {
+        release {
+            def ks = System.getenv("HT_KEYSTORE_PATH")
+            if (ks) {
+                storeFile file(ks)
+                storePassword System.getenv("HT_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("HT_KEY_ALIAS") ?: "ht"
+                keyPassword System.getenv("HT_KEY_PASSWORD")
+            }
+        }
+    }
     buildTypes {
         debug {
             minifyEnabled false
         }
-        // If you have a release build type, add it here
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
     }
 
 
