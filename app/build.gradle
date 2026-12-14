@@ -87,6 +87,13 @@ android {
     }
 
 
+    // HT Winlator is sideloaded outside Google Play. targetSdk 28 is intentional:
+    // raising it can change storage, exec and container behavior.
+    // Disable only ExpiredTargetSdkVersion; all other lint checks stay enabled.
+    lint {
+        disable 'ExpiredTargetSdkVersion'
+    }
+
     packagingOptions {
         jniLibs {
             useLegacyPackaging = true
