@@ -8,12 +8,21 @@ import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.StateListDrawable;
 import android.util.Log;
 import android.os.Handler;
+import android.text.InputType;
 import android.view.InputDevice;
+import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.PointerIcon;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.inputmethod.InputConnection;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.CorrectionInfo;
+import android.view.inputmethod.BaseInputConnection;
 import android.widget.FrameLayout;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ExecutorService;
+import java.text.Normalizer;
 
 import androidx.preference.PreferenceManager;
 
@@ -26,6 +35,7 @@ import vn.htdeveloper.winlator.winhandler.MouseEventFlags;
 import vn.htdeveloper.winlator.winhandler.WinHandler;
 import vn.htdeveloper.winlator.xserver.Pointer;
 import vn.htdeveloper.winlator.xserver.XServer;
+import vn.htdeveloper.winlator.xserver.XKeycode;
 
 public class TouchpadView extends View {
     private static final byte MAX_FINGERS = 4;
@@ -167,6 +177,9 @@ public class TouchpadView extends View {
 
     @Override
     public boolean onTouchEvent(MotionEvent event) {
+        if (event.getActionMasked() == MotionEvent.ACTION_DOWN && !hasFocus()) {
+            requestFocus();
+        }
         boolean isTouchscreenMode = preferences.getBoolean("touchscreen_toggle", false);
 
         resetTouchscreenTimeout();
@@ -559,6 +572,336 @@ public class TouchpadView extends View {
                 xServer.injectPointerButtonRelease(Pointer.Button.BUTTON_RIGHT);
                 fingerPointerButtonRight = null;
             }, 30);
+        }
+    }
+
+
+    // ===== Dan/go kieu dien thoai qua InputConnection =====
+    // Gboard clipboard, paste, go tieng Viet composing deu vao day.
+    private final ExecutorService htImeExecutor = Executors.newSingleThreadExecutor();
+    private String htComposingText = "";
+    private String htLastFinishedText = "";
+    private long htLastFinishedAt = 0;
+
+    @Override
+    public boolean onCheckIsTextEditor() {
+        return true;
+    }
+
+    @Override
+    public InputConnection onCreateInputConnection(EditorInfo outAttrs) {
+        // Khong NO_SUGGESTIONS: giu thanh cong cu/clipboard Gboard nhu dien thoai.
+        outAttrs.inputType = InputType.TYPE_CLASS_TEXT
+                | InputType.TYPE_TEXT_FLAG_MULTI_LINE;
+        outAttrs.imeOptions = EditorInfo.IME_FLAG_NO_FULLSCREEN
+                | EditorInfo.IME_FLAG_NO_EXTRACT_UI
+                | EditorInfo.IME_ACTION_NONE;
+        outAttrs.initialSelStart = 0;
+        outAttrs.initialSelEnd = 0;
+        return new HTInputConnection();
+    }
+
+    private class HTInputConnection extends BaseInputConnection {
+        HTInputConnection() {
+            super(TouchpadView.this, true);
+        }
+
+        @Override
+        public boolean commitText(CharSequence text, int newCursorPosition) {
+            String committed = text != null ? text.toString() : "";
+            // Mot so IME finishComposing roi commit lai cung chu: chong nhan doi.
+            if (!htLastFinishedText.isEmpty()
+                    && htLastFinishedText.equals(committed)
+                    && System.currentTimeMillis() - htLastFinishedAt < 1000) {
+                htLastFinishedText = "";
+                return true;
+            }
+            htLastFinishedText = "";
+            super.commitText(text, newCursorPosition);
+            htReplaceComposing(committed);
+            htTrimEditable();
+            return true;
+        }
+
+        @Override
+        public boolean setComposingText(CharSequence text, int newCursorPosition) {
+            String next = text != null ? text.toString() : "";
+            htLastFinishedText = "";
+            super.setComposingText(text, newCursorPosition);
+            String old = htComposingText;
+            htComposingText = next;
+            htEnqueueReplace(old, next);
+            return true;
+        }
+
+        @Override
+        public boolean finishComposingText() {
+            // Chu composing da go vao game roi, chi chot trang thai.
+            super.finishComposingText();
+            htLastFinishedText = htComposingText;
+            htLastFinishedAt = System.currentTimeMillis();
+            htComposingText = "";
+            htTrimEditable();
+            return true;
+        }
+
+        @Override
+        public boolean commitCorrection(CorrectionInfo correctionInfo) {
+            if (correctionInfo != null && correctionInfo.getNewText() != null) {
+                htReplaceComposing(correctionInfo.getNewText().toString());
+            }
+            return true;
+        }
+
+        @Override
+        public boolean deleteSurroundingText(int beforeLength, int afterLength) {
+            htLastFinishedText = "";
+            super.deleteSurroundingText(beforeLength, afterLength);
+            htDeleteSurrounding(beforeLength, afterLength);
+            return true;
+        }
+
+        @Override
+        public boolean deleteSurroundingTextInCodePoints(int beforeLength, int afterLength) {
+            htLastFinishedText = "";
+            super.deleteSurroundingTextInCodePoints(beforeLength, afterLength);
+            htDeleteSurrounding(beforeLength, afterLength);
+            return true;
+        }
+
+        @Override
+        public boolean sendKeyEvent(KeyEvent event) {
+            if (event.getAction() == KeyEvent.ACTION_DOWN
+                    && event.getKeyCode() == KeyEvent.KEYCODE_DEL
+                    && !htComposingText.isEmpty()) {
+                htComposingText = htDropLastCodePoints(htComposingText, 1);
+            }
+            return xServer.keyboard.onKeyEvent(event);
+        }
+
+        @Override
+        public boolean performEditorAction(int editorAction) {
+            htEnqueueKeys(XKeycode.KEY_ENTER, 1);
+            return true;
+        }
+
+        @Override
+        public boolean performContextMenuAction(int id) {
+            if (id == android.R.id.paste) {
+                android.content.ClipboardManager clipboard =
+                        (android.content.ClipboardManager)
+                                getContext().getSystemService(Context.CLIPBOARD_SERVICE);
+                android.content.ClipData clip =
+                        clipboard != null ? clipboard.getPrimaryClip() : null;
+                CharSequence text = (clip != null && clip.getItemCount() > 0)
+                        ? clip.getItemAt(0).coerceToText(getContext()) : null;
+                if (text != null && text.length() > 0) htReplaceComposing(text.toString());
+                return true;
+            }
+            if (id == android.R.id.copy) { htEnqueueCtrlKey(XKeycode.KEY_C); return true; }
+            if (id == android.R.id.cut) { htEnqueueCtrlKey(XKeycode.KEY_X); return true; }
+            if (id == android.R.id.selectAll) { htEnqueueCtrlKey(XKeycode.KEY_A); return true; }
+            return super.performContextMenuAction(id);
+        }
+
+        @Override
+        public CharSequence getTextBeforeCursor(int length, int flags) {
+            CharSequence text = super.getTextBeforeCursor(length, flags);
+            return text != null ? text : "";
+        }
+
+        private void htTrimEditable() {
+            android.text.Editable editable = getEditable();
+            if (editable != null && editable.length() > 2000) {
+                editable.delete(0, editable.length() - 1000);
+                android.text.Selection.setSelection(editable, editable.length());
+            }
+        }
+
+        @Override
+        public CharSequence getTextAfterCursor(int length, int flags) {
+            return "";
+        }
+
+        @Override
+        public CharSequence getSelectedText(int flags) {
+            return null;
+        }
+
+        @Override
+        public boolean beginBatchEdit() { return true; }
+
+        @Override
+        public boolean endBatchEdit() { return true; }
+
+        @Override
+        public void closeConnection() {
+            htComposingText = "";
+            super.closeConnection();
+        }
+    }
+
+    private void htReplaceComposing(String text) {
+        String old = htComposingText;
+        htComposingText = "";
+        htEnqueueReplace(old, text);
+    }
+
+    private void htDeleteSurrounding(int beforeLength, int afterLength) {
+        if (beforeLength > 0 && !htComposingText.isEmpty()) {
+            htComposingText = htDropLastCodePoints(htComposingText, beforeLength);
+        }
+        final int before = Math.max(0, beforeLength);
+        final int after = Math.max(0, afterLength);
+        htImeExecutor.execute(() -> {
+            htPressKeyRepeated(XKeycode.KEY_BKSP, before);
+            htPressKeyRepeated(XKeycode.KEY_DEL, after);
+        });
+    }
+
+    private static String htDropLastCodePoints(String text, int count) {
+        int end = text.length();
+        for (int i = 0; i < count && end > 0; i++) {
+            end -= Character.charCount(text.codePointBefore(end));
+        }
+        return text.substring(0, end);
+    }
+
+    private void htEnqueueReplace(String oldText, String newText) {
+        final String oldCopy = oldText != null ? oldText : "";
+        final String newCopy = newText != null ? newText : "";
+        if (oldCopy.equals(newCopy)) return;
+        htImeExecutor.execute(() -> {
+            htPressKeyRepeated(XKeycode.KEY_BKSP,
+                    oldCopy.codePointCount(0, oldCopy.length()));
+            htTypeText(newCopy);
+        });
+    }
+
+    private void htEnqueueKeys(XKeycode keycode, int count) {
+        htImeExecutor.execute(() -> htPressKeyRepeated(keycode, count));
+    }
+
+    private void htEnqueueCtrlKey(XKeycode keycode) {
+        htImeExecutor.execute(() -> {
+            try {
+                xServer.injectKeyPress(XKeycode.KEY_CTRL_L);
+                Thread.sleep(40);
+                xServer.injectKeyPress(keycode);
+                Thread.sleep(40);
+                xServer.injectKeyRelease(keycode);
+                Thread.sleep(20);
+                xServer.injectKeyRelease(XKeycode.KEY_CTRL_L);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        });
+    }
+
+    private void htPressKeyRepeated(XKeycode keycode, int count) {
+        for (int i = 0; i < count; i++) {
+            try {
+                xServer.injectKeyPress(keycode);
+                Thread.sleep(18);
+                xServer.injectKeyRelease(keycode);
+                Thread.sleep(14);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return;
+            }
+        }
+    }
+
+    private void htTypeText(String text) {
+        int[] codePoints = text.codePoints().toArray();
+        int limit = Math.min(codePoints.length, 1000);
+        for (int i = 0; i < limit; i++) {
+            if (!htTypeCodePoint(codePoints[i])) return;
+        }
+    }
+
+    private boolean htTypeCodePoint(int cp) {
+        try {
+            if (cp == '\r') return true;
+            if (cp == '\n') { htPressKeyRepeated(XKeycode.KEY_ENTER, 1); return true; }
+            if (cp == '\t') { htPressKeyRepeated(XKeycode.KEY_TAB, 1); return true; }
+            if (cp < 32 || cp == 127) return true;
+
+            XKeycode keycode = htKeycodeFor(cp);
+            boolean shift = htNeedsShift(cp);
+            if (shift) {
+                xServer.injectKeyPress(XKeycode.KEY_SHIFT_L);
+                Thread.sleep(16);
+            }
+            // keysym = codepoint, dung duong Android KeyEvent unicodeChar
+            // ma ban phim dien thoai dang go vao Wine duoc.
+            xServer.injectKeyPress(keycode, cp);
+            Thread.sleep(18);
+            xServer.injectKeyRelease(keycode);
+            if (shift) {
+                Thread.sleep(10);
+                xServer.injectKeyRelease(XKeycode.KEY_SHIFT_L);
+            }
+            Thread.sleep(14);
+            return true;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return false;
+        }
+    }
+
+    private static boolean htNeedsShift(int cp) {
+        if (cp >= 'A' && cp <= 'Z') return true;
+        if ("!@#$%^&*()_+{}|:\"<>?~".indexOf(cp) >= 0) return true;
+        String base = htBaseLetter(cp);
+        return base.length() == 1 && base.charAt(0) >= 'A' && base.charAt(0) <= 'Z';
+    }
+
+    private static String htBaseLetter(int cp) {
+        String decomposed = Normalizer.normalize(
+                new String(Character.toChars(cp)), Normalizer.Form.NFD);
+        StringBuilder base = new StringBuilder();
+        for (int i = 0; i < decomposed.length(); i++) {
+            char c = decomposed.charAt(i);
+            if (Character.getType(c) != Character.NON_SPACING_MARK) base.append(c);
+        }
+        String result = base.toString();
+        if (result.equals("đ")) return "d";
+        if (result.equals("Đ")) return "D";
+        return result;
+    }
+
+    private static XKeycode htKeycodeFor(int cp) {
+        String base = htBaseLetter(cp);
+        int b = base.length() == 1 ? Character.toLowerCase(base.charAt(0)) : cp;
+        if (b >= 'a' && b <= 'z') {
+            return XKeycode.valueOf("KEY_" + Character.toUpperCase((char)b));
+        }
+        if (cp >= '0' && cp <= '9') return XKeycode.valueOf("KEY_" + (char)cp);
+        switch (cp) {
+            case ' ': return XKeycode.KEY_SPACE;
+            case '!': return XKeycode.KEY_1;
+            case '@': return XKeycode.KEY_2;
+            case '#': return XKeycode.KEY_3;
+            case '$': return XKeycode.KEY_4;
+            case '%': return XKeycode.KEY_5;
+            case '^': return XKeycode.KEY_6;
+            case '&': return XKeycode.KEY_7;
+            case '*': return XKeycode.KEY_8;
+            case '(': return XKeycode.KEY_9;
+            case ')': return XKeycode.KEY_0;
+            case '-': case '_': return XKeycode.KEY_MINUS;
+            case '=': case '+': return XKeycode.KEY_EQUAL;
+            case '[': case '{': return XKeycode.KEY_BRACKET_LEFT;
+            case ']': case '}': return XKeycode.KEY_BRACKET_RIGHT;
+            case ';': case ':': return XKeycode.KEY_SEMICOLON;
+            case '\'': case '"': return XKeycode.KEY_APOSTROPHE;
+            case '`': case '~': return XKeycode.KEY_GRAVE;
+            case '\\': case '|': return XKeycode.KEY_BACKSLASH;
+            case ',': case '<': return XKeycode.KEY_COMMA;
+            case '.': case '>': return XKeycode.KEY_PERIOD;
+            case '/': case '?': return XKeycode.KEY_SLASH;
+            default: return XKeycode.KEY_A;
         }
     }
 

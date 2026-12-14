@@ -9,8 +9,6 @@ import android.animation.ObjectAnimator;
 import android.animation.ValueAnimator;
 import android.annotation.SuppressLint;
 import android.app.Activity;
-import android.content.ClipData;
-import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -1394,14 +1392,26 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
                 return true;
 
             case R.id.main_menu_keyboard:
-                AppUtils.showKeyboard(this);
                 drawerLayout.closeDrawers();
+                // Dan kieu dien thoai: IME phai gan vao TouchpadView
+                // (text editor that), khong gan vao view khac dang focus.
+                if (touchpadView != null) {
+                    touchpadView.requestFocus();
+                    touchpadView.postDelayed(() -> {
+                        android.view.inputmethod.InputMethodManager imm =
+                                (android.view.inputmethod.InputMethodManager)
+                                        getSystemService(Context.INPUT_METHOD_SERVICE);
+                        if (imm != null) {
+                            imm.restartInput(touchpadView);
+                            imm.showSoftInput(touchpadView,
+                                    android.view.inputmethod.InputMethodManager.SHOW_FORCED);
+                        }
+                    }, 350);
+                } else {
+                    AppUtils.showKeyboard(this);
+                }
                 return true;
 
-            case R.id.main_menu_paste_text:
-                drawerLayout.closeDrawers();
-                pasteClipboardText();
-                return true;
 
             case R.id.main_menu_pause:
                 if (isPaused) {
@@ -2739,40 +2749,6 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
         return filename;
     }
 
-
-
-    // Dan chu v2: gui Ctrl+V, Wine tu lay clipboard Android qua
-    // WineRequestHandler (can Chia se clipboard bat tu luc mo container).
-    private void pasteClipboardText() {
-        ClipboardManager clipboard = (ClipboardManager)getSystemService(Context.CLIPBOARD_SERVICE);
-        ClipData clip = clipboard != null ? clipboard.getPrimaryClip() : null;
-        CharSequence text = (clip != null && clip.getItemCount() > 0)
-                ? clip.getItemAt(0).coerceToText(this) : null;
-        if (text == null || text.length() == 0 || xServer == null) {
-            showToast(this, "Clipboard trong, chua co chu de dan");
-            return;
-        }
-        if (!preferences.getBoolean("share_android_clipboard", true)) {
-            preferences.edit().putBoolean("share_android_clipboard", true).apply();
-            showToast(this, "Da bat chia se clipboard. Dong han container, mo lai game roi bam Dan chu");
-            return;
-        }
-        showToast(this, "Dang dan " + text.length() + " ky tu...");
-        new Thread(() -> {
-            try {
-                Thread.sleep(400);
-                xServer.injectKeyPress(XKeycode.KEY_CTRL_L);
-                Thread.sleep(60);
-                xServer.injectKeyPress(XKeycode.KEY_V, 118);
-                Thread.sleep(60);
-                xServer.injectKeyRelease(XKeycode.KEY_V);
-                Thread.sleep(30);
-                xServer.injectKeyRelease(XKeycode.KEY_CTRL_L);
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-            }
-        }, "HTPasteCtrlV").start();
-    }
 
     public XServer getXServer() {
         return xServer;

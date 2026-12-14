@@ -13,10 +13,6 @@
         android:title="@string/keyboard"
         android:icon="@drawable/icon_keyboard" />
 
-    <item
-        android:id="@+id/main_menu_paste_text"
-        android:title="@string/paste_text"
-        android:icon="@drawable/icon_keyboard" />
 
     <!-- ===== INPUT ===== -->
     <item

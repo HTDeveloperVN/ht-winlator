@@ -208,7 +208,6 @@ Chuỗi help dài (HTML) và pref_*/notification_* để đợt sau. -->
     <string name="install_drivers">Cài driver</string>
     <string name="adrenotools_gpu_drivers">Driver GPU Adrenotools</string>
     <string name="keyboard">Bàn phím</string>
-    <string name="paste_text">Dán chữ</string>
     <string name="toggle_fullscreen">Bật/tắt toàn màn hình</string>
     <string name="external_controllers">Tay cầm ngoài</string>
     <string name="press_any_button_on_your_controller">Bấm nút bất kỳ trên tay cầm của bạn</string>
