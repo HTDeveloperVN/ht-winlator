@@ -9,6 +9,8 @@ import android.animation.ObjectAnimator;
 import android.animation.ValueAnimator;
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -134,6 +136,7 @@ import vn.htdeveloper.winlator.xserver.Property;
 import vn.htdeveloper.winlator.xserver.ScreenInfo;
 import vn.htdeveloper.winlator.xserver.Window;
 import vn.htdeveloper.winlator.xserver.WindowManager;
+import vn.htdeveloper.winlator.xserver.XKeycode;
 import vn.htdeveloper.winlator.xserver.XServer;
 
 import org.json.JSONArray;
@@ -1393,6 +1396,11 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
             case R.id.main_menu_keyboard:
                 AppUtils.showKeyboard(this);
                 drawerLayout.closeDrawers();
+                return true;
+
+            case R.id.main_menu_paste_text:
+                drawerLayout.closeDrawers();
+                pasteClipboardText();
                 return true;
 
             case R.id.main_menu_pause:
@@ -2731,6 +2739,44 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
         return filename;
     }
 
+
+
+    // Dan chu tu clipboard Android vao game: chen tung ky tu bang keysym
+    // Unicode qua duong phim X11 (giong go ban phim), khong can bat
+    // Share Android Clipboard. Chi doc clipboard khi khach bam nut Dan.
+    private void pasteClipboardText() {
+        ClipboardManager clipboard = (ClipboardManager)getSystemService(Context.CLIPBOARD_SERVICE);
+        ClipData clip = clipboard != null ? clipboard.getPrimaryClip() : null;
+        CharSequence text = (clip != null && clip.getItemCount() > 0)
+                ? clip.getItemAt(0).coerceToText(this) : null;
+        if (text == null || text.length() == 0 || xServer == null) {
+            showToast(this, "Clipboard trong, chua co chu de dan");
+            return;
+        }
+        final String paste = text.length() > 500 ? text.subSequence(0, 500).toString() : text.toString();
+        new Thread(() -> {
+            int[] codePoints = paste.codePoints().toArray();
+            for (int cp : codePoints) {
+                try {
+                    if (cp == '\n' || cp == '\r') {
+                        if (cp == '\r') continue;
+                        xServer.injectKeyPress(XKeycode.KEY_ENTER);
+                        Thread.sleep(12);
+                        xServer.injectKeyRelease(XKeycode.KEY_ENTER);
+                    } else {
+                        int keysym = cp < 128 ? cp : 0x01000000 + cp;
+                        xServer.injectKeyPress(XKeycode.KEY_A, keysym);
+                        Thread.sleep(12);
+                        xServer.injectKeyRelease(XKeycode.KEY_A);
+                    }
+                    Thread.sleep(12);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    return;
+                }
+            }
+        }, "HTPasteText").start();
+    }
 
     public XServer getXServer() {
         return xServer;
