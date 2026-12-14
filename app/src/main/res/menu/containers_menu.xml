@@ -33,7 +33,7 @@
 
 
 <!--    <item-->
-<!--        android:id="@+id/containers_menu_import"-->
+        android:id="@+id/containers_menu_import"
 <!--        android:title="Import Container"-->
 <!--        android:icon="@drawable/icon_action_bar_import"-->
 <!--    app:showAsAction="ifRoom" />-->

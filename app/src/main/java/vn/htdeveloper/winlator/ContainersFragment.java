@@ -187,9 +187,9 @@ public class ContainersFragment extends Fragment {
                         .commit();
                 return true;
 
-//            case R.id.containers_menu_import:
-//                showImportInfoDialog();
-//                return true;
+            case R.id.containers_menu_import:
+                showImportInfoDialog();
+                return true;
 
             case R.id.action_big_picture_mode:
                 toggleBigPictureMode();
