@@ -533,7 +533,7 @@ E.g. <b>META</b> for <i>META key</i>, \n
     <string name="pref_userActions">Response to user actions</string>
 
     <string name="pref_displayResolutionMode">Display resolution mode</string>
-    <string name="pref_displayScale">Display scale, %</string>
+    <string name="pref_displayScale" formatted="false">Display scale, %</string>
     <string name="pref_displayResolutionExact">Display resolution</string>
     <string name="pref_displayResolutionCustom">Display resolution</string>
     <string name="pref_adjustResolution">Adjust the set resolution to fit screen orientation</string>
@@ -561,7 +561,7 @@ E.g. <b>META</b> for <i>META key</i>, \n
     <string name="pref_pointerCapture">Capture external pointer devices when possible</string>
     <string name="pref_pointerCapture_summary">Intercept all hardware pointer events. Pointer is back to Android after pressing Escape key.</string>
     <string name="pref_transformCapturedPointer">Transform captured pointer movements</string>
-    <string name="pref_capturedPointerSpeedFactor">Captured pointer speed factor, %</string>
+    <string name="pref_capturedPointerSpeedFactor" formatted="false">Captured pointer speed factor, %</string>
     <string name="pref_tapToMove">Enable tap-to-move for touchpads</string>
 
     <string name="pref_showAdditionalKbd">Show additional keyboard</string>
@@ -595,7 +595,7 @@ E.g. <b>META</b> for <i>META key</i>, \n
     <string name="pref_adjustHeightForEK_summary">May cause screen flickering during toggling EK bar.</string>
     <string name="pref_useTermuxEKBarBehaviour">Deactivate special keys on additional key bar after each keypress</string>
     <string name="pref_useTermuxEKBarBehaviour_summary">Use long-tap to lock special keys</string>
-    <string name="pref_opacityEKBar">Opacity of extra keys bar, %</string>
+    <string name="pref_opacityEKBar" formatted="false">Opacity of extra keys bar, %</string>
     <string name="pref_extra_keys_config">Extra keys config</string>
 
     <string name="pref_swipeUpAction">Three finger swipe up</string>
@@ -716,4 +716,6 @@ E.g. <b>META</b> for <i>META key</i>, \n
     <string name="gdi">gdi</string>
 
 
+    <string name="trigger_mode">Trigger mode</string>
+    <string name="use_glibc">Use local Glibc instead of Proot</string>
 </resources>
