@@ -73,6 +73,7 @@ android {
         }
         release {
             minifyEnabled false
+            crunchPngs false // AAPT2 crunch loi ab_gear PNG, giu anh nguyen ban
             signingConfig signingConfigs.release
         }
     }

@@ -60,6 +60,41 @@ jobs:
           test -n "$HT_KEYSTORE_BASE64" || { echo "Thieu secret HT_KEYSTORE_BASE64 - dung build, khong giao ban debug"; exit 1; }
           echo "$HT_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/ht-release.keystore"
           test -s "$RUNNER_TEMP/ht-release.keystore"
+      - name: Convert GIF-named PNG resources to real PNG
+        run: |
+          python3 -c "import PIL" 2>/dev/null || python3 -m pip install --quiet Pillow
+          python3 - <<'PY'
+          import glob, os, sys
+          from PIL import Image
+          PNG_SIG = b"\x89PNG\r\n\x1a\n"
+          converted = 0
+          for path in sorted(glob.glob("app/src/main/res/drawable*/*.png")):
+              with open(path, "rb") as f:
+                  head = f.read(6)
+              if head[:4] != b"GIF8":
+                  continue
+              if path.endswith(".9.png"):
+                  print("FAIL: nine-patch la GIF, khong tu chuyen:", path)
+                  sys.exit(1)
+              tmp = path + ".tmp.png"
+              with Image.open(path) as im:
+                  im.seek(0)
+                  im.convert("RGBA").save(tmp, "PNG", optimize=True)
+              with open(tmp, "rb") as f:
+                  sig = f.read(8)
+              if sig != PNG_SIG:
+                  print("FAIL: chuyen xong khong phai PNG:", path)
+                  sys.exit(1)
+              os.replace(tmp, path)
+              converted += 1
+              print("GIF -> PNG:", path)
+          left = [p for p in sorted(glob.glob("app/src/main/res/drawable*/*.png"))
+                  if open(p, "rb").read(4) == b"GIF8"]
+          if left:
+              print("FAIL: con file GIF doi ten PNG:", left)
+              sys.exit(1)
+          print("Da chuyen %d file GIF thanh PNG that, con 0 GIF" % converted)
+          PY
       - name: Build release APK ky key HT
         env:
           HT_KEYSTORE_PATH: ${{ runner.temp }}/ht-release.keystore
