@@ -310,7 +310,7 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
         isDarkMode = preferences.getBoolean("dark_mode", false);
 
         boolean isOpenWithAndroidBrowser = preferences.getBoolean("open_with_android_browser", false);
-        boolean isShareAndroidClipboard = preferences.getBoolean("share_android_clipboard", false);
+        boolean isShareAndroidClipboard = preferences.getBoolean("share_android_clipboard", true);
 
         // Initialize the WinHandler after context is set up
         winHandler = new WinHandler(this);
@@ -2741,9 +2741,8 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
 
 
 
-    // Dan chu tu clipboard Android vao game: chen tung ky tu bang keysym
-    // Unicode qua duong phim X11 (giong go ban phim), khong can bat
-    // Share Android Clipboard. Chi doc clipboard khi khach bam nut Dan.
+    // Dan chu v2: gui Ctrl+V, Wine tu lay clipboard Android qua
+    // WineRequestHandler (can Chia se clipboard bat tu luc mo container).
     private void pasteClipboardText() {
         ClipboardManager clipboard = (ClipboardManager)getSystemService(Context.CLIPBOARD_SERVICE);
         ClipData clip = clipboard != null ? clipboard.getPrimaryClip() : null;
@@ -2753,29 +2752,26 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
             showToast(this, "Clipboard trong, chua co chu de dan");
             return;
         }
-        final String paste = text.length() > 500 ? text.subSequence(0, 500).toString() : text.toString();
+        if (!preferences.getBoolean("share_android_clipboard", true)) {
+            preferences.edit().putBoolean("share_android_clipboard", true).apply();
+            showToast(this, "Da bat chia se clipboard. Dong han container, mo lai game roi bam Dan chu");
+            return;
+        }
+        showToast(this, "Dang dan " + text.length() + " ky tu...");
         new Thread(() -> {
-            int[] codePoints = paste.codePoints().toArray();
-            for (int cp : codePoints) {
-                try {
-                    if (cp == '\n' || cp == '\r') {
-                        if (cp == '\r') continue;
-                        xServer.injectKeyPress(XKeycode.KEY_ENTER);
-                        Thread.sleep(12);
-                        xServer.injectKeyRelease(XKeycode.KEY_ENTER);
-                    } else {
-                        int keysym = cp < 128 ? cp : 0x01000000 + cp;
-                        xServer.injectKeyPress(XKeycode.KEY_A, keysym);
-                        Thread.sleep(12);
-                        xServer.injectKeyRelease(XKeycode.KEY_A);
-                    }
-                    Thread.sleep(12);
-                } catch (InterruptedException e) {
-                    Thread.currentThread().interrupt();
-                    return;
-                }
+            try {
+                Thread.sleep(400);
+                xServer.injectKeyPress(XKeycode.KEY_CTRL_L);
+                Thread.sleep(60);
+                xServer.injectKeyPress(XKeycode.KEY_V, 118);
+                Thread.sleep(60);
+                xServer.injectKeyRelease(XKeycode.KEY_V);
+                Thread.sleep(30);
+                xServer.injectKeyRelease(XKeycode.KEY_CTRL_L);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
             }
-        }, "HTPasteText").start();
+        }, "HTPasteCtrlV").start();
     }
 
     public XServer getXServer() {

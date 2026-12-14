@@ -260,7 +260,7 @@ public class BionicProgramLauncherComponent extends GuestProgramLauncherComponen
         SharedPreferences preferences = PreferenceManager.getDefaultSharedPreferences(context);
         boolean enableBox86_64Logs = preferences.getBoolean("enable_box86_64_logs", false);
         boolean openWithAndroidBrowser = preferences.getBoolean("open_with_android_browser", false);
-        boolean shareAndroidClipboard = preferences.getBoolean("share_android_clipboard", false);
+        boolean shareAndroidClipboard = preferences.getBoolean("share_android_clipboard", true);
         boolean enablePebLogs = preferences.getBoolean("enable_peb_logs", false);
 
 

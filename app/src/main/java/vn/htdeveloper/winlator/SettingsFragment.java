@@ -370,7 +370,7 @@ public class SettingsFragment extends Fragment {
         cbOpenInBrowser.setChecked(preferences.getBoolean("open_with_android_browser", false));
 
         final CheckBox cbShareClipboard = view.findViewById(R.id.CBShareAndroidClipboard);
-        cbShareClipboard.setChecked(preferences.getBoolean("share_android_clipboard", false));
+        cbShareClipboard.setChecked(preferences.getBoolean("share_android_clipboard", true));
 
         final CheckBox CBEnablePebLogs = view.findViewById(R.id.CBEnablePebLogs);
         CBEnablePebLogs.setChecked(preferences.getBoolean("enable_peb_logs", false));
