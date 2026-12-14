@@ -92,6 +92,18 @@ android {
             useLegacyPackaging = true
         }
     }
+
+    // AGP tu sinh assets/dexopt/baseline.prof tu thu vien khi build
+    // release; file cung ten trong assets goc gay trung packageRelease.
+    // Loai file goc khoi dong goi, giu ban AGP sinh (hieu nang giu nguyen).
+    sourceSets {
+        main {
+            assets {
+                exclude 'dexopt/baseline.prof'
+                exclude 'dexopt/baseline.profm'
+            }
+        }
+    }
 }
 
 dependencies {
