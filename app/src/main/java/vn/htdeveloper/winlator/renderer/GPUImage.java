@@ -68,9 +68,9 @@ public class GPUImage extends Texture {
                 needsUpdate = true;
                 try {
                     if (virtualData != null) {
-                        java.nio.ByteBuffer data = virtualData.duplicate();
-                        data.rewind();
-                        super.allocateTexture(width, height, data);
+                        java.nio.ByteBuffer cpuData = virtualData.duplicate(); // HT_WV15C
+                        cpuData.rewind();
+                        super.allocateTexture(width, height, cpuData);
                     }
                 } catch (Throwable ignored) {}
             }
