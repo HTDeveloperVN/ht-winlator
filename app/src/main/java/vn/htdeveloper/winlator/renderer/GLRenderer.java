@@ -376,7 +376,7 @@ public class GLRenderer implements GLSurfaceView.Renderer, WindowManager.OnWindo
             if (unviewableWMClasses != null) {
                 String wmClass = window.getClassName();
                 for (String unviewableWMClass : unviewableWMClasses) {
-                    if (wmClass != null && wmClass.contains(unviewableWMClass)) // HT_WV15 {
+                    if (wmClass != null && wmClass.contains(unviewableWMClass)) { // HT_WV15B
                         if (window.attributes.isEnabled()) window.disableAllDescendants();
                         viewable = false;
                         break;

@@ -501,7 +501,10 @@ public class Container {
                 case "dxwrapper" :
                     setDXWrapper(data.getString(key));
                     break;
-                \1                    break; // HT_WV15\n\2 :
+                case "ddrawrapper":
+                    setDDrawWrapper(data.getString(key));
+                    break; // HT_WV15B
+                case "dxwrapperConfig":
                     setDXWrapperConfig(data.getString(key));
                     break;
                 case "drives" :

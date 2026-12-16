@@ -1780,7 +1780,7 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
                         + " renderer=" + HtGpuProfile.renderer()
                         + " driver=" + graphicsDriver
                         + " dxwrapper=" + dxwrapper
-                        + " screen=" + screenSize
+                        + " screen=" + (container != null ? container.getScreenSize() : "?") // HT_WV15B
                         + " nwPreArgs=" + envVars.get("NW_PRE_ARGS"));
             } catch (Throwable ignored) {}
             if (!envVars.has("WINEESYNC")) {
@@ -2795,7 +2795,8 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
         String args = "";
 
         if (shortcut != null) {
-            \1
+            String execArgs = shortcut.getExtra("execArgs");
+            execArgs = !execArgs.isEmpty() ? " " + execArgs : ""; // HT_WV15B
             try { String htR = getIntent().getStringExtra("ht_game_root"); if (htR != null && HtGpuProfile.isNwJsGame(new File(htR)) && !execArgs.contains("--in-process-gpu")) execArgs += " " + HtGpuProfile.nwPreArgs(); } catch (Throwable ignored) {} // HT_WV15
 
             if (shortcut.path.endsWith(".lnk")) {
