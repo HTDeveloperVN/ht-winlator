@@ -74,6 +74,11 @@ public class GLRenderer implements GLSurfaceView.Renderer, WindowManager.OnWindo
 
     @Override
     public void onSurfaceCreated(GL10 gl, EGLConfig config) {
+        // HT_WV14: context moi (lan dau hoac sau Home resume khi
+        // driver huy context cu). Bump generation de texture/program/
+        // buffer/FBO tu tao lai, roi ve lai scene ngay.
+        HtGlContext.bump();
+        viewportNeedsUpdate = true;
         GPUImage.checkIsSupported();
 
         GLES20.glFrontFace(GLES20.GL_CCW);
@@ -85,6 +90,8 @@ public class GLRenderer implements GLSurfaceView.Renderer, WindowManager.OnWindo
         GLES20.glEnable(GLES20.GL_BLEND);
         GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA);
         GLES20.glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
+        try { updateScene(); } catch (Exception ignored) {}
+        xServerView.requestRender();
     }
 
     @Override

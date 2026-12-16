@@ -16,10 +16,13 @@ public class Texture {
     private int minFilter = GLES20.GL_LINEAR;
     protected int format = GLES11Ext.GL_BGRA;
     protected boolean needsUpdate = true;
+    // HT_WV14: generation cua context luc texture duoc tao.
+    protected int allocatedGeneration = -1;
     protected byte unpackAlignment = 4; // or add a getter method
 
 
     public void allocateTexture(short width, short height, ByteBuffer data) {
+        allocatedGeneration = HtGlContext.current(); // HT_WV14
         int[] textureIds = new int[1];
         GLES20.glGenTextures(1, textureIds, 0);
         textureId = textureIds[0];
@@ -89,6 +92,10 @@ public class Texture {
     }
 
     public void updateFromDrawable(Drawable drawable) {
+        if (textureId > 0 && allocatedGeneration != HtGlContext.current()) {
+            textureId = 0; // HT_WV14: bo id chet, cap phat lai ben duoi
+            needsUpdate = true;
+        }
         ByteBuffer data = drawable.getData();
         if (data == null) return;
 
@@ -104,7 +111,8 @@ public class Texture {
     }
 
     public boolean isAllocated() {
-        return textureId > 0;
+        // HT_WV14: id cua context cu da chet thi coi nhu chua cap phat.
+        return textureId > 0 && allocatedGeneration == HtGlContext.current();
     }
 
     public int getTextureId() {
@@ -131,6 +139,7 @@ public class Texture {
     }
 
     protected void generateTextureId() {
+        allocatedGeneration = HtGlContext.current(); // HT_WV14
         int[] textureIds = new int[1];
         GLES20.glGenTextures(1, textureIds, 0);
         textureId = textureIds[0];

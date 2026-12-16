@@ -46,6 +46,10 @@ public class GPUImage extends Texture {
     @Override
     public void allocateTexture(short width, short height, ByteBuffer data) {
         if (isAllocated()) return;
+        if (imageKHRPtr != 0) { // HT_WV14: image cua context cu
+            try { destroyImageKHR(imageKHRPtr); } catch (Throwable ignored) {}
+            imageKHRPtr = 0;
+        }
         super.allocateTexture(width, height, null);
         if (hardwareBufferPtr != 0) {
             imageKHRPtr = createImageKHR(hardwareBufferPtr, textureId);

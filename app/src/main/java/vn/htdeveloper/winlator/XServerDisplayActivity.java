@@ -958,7 +958,6 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
     public void onResume() {
         super.onResume();
         HtGpuProfile.storeFromIntent(this, getIntent());
-        htResumeRedraw();
         boolean gyroEnabled = preferences.getBoolean("gyro_enabled", false);
 
         if (gyroEnabled) {
@@ -980,6 +979,7 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
         handler.removeCallbacks(savePlaytimeRunnable);
         handler.postDelayed(savePlaytimeRunnable, SAVE_INTERVAL_MS);
         ProcessHelper.resumeAllWineProcesses();
+        htResumeRedraw(); // HT_WV14: ve lai sau khi GL/Wine da resume
     }
 
     @Override

@@ -6,6 +6,7 @@ import android.opengl.GLES20;
 public class RenderTarget extends Texture {
     // Field to store the OpenGL framebuffer ID.
     private int framebuffer;
+    private int framebufferGeneration = -1; // HT_WV14
 
     // Constructor
     public RenderTarget() {
@@ -26,9 +27,13 @@ public class RenderTarget extends Texture {
     // Allocates and initializes the framebuffer and texture with the specified width and height.
     public void allocateFramebuffer(int width, int height) {
         // Check if the framebuffer is already allocated.
-        if (framebuffer != 0) {
-            return; // If the framebuffer is already allocated, return.
+        // HT_WV14: FBO cua context cu da chet -> cap phat lai.
+        if (framebuffer != 0 && framebufferGeneration == HtGlContext.current()) {
+            return;
         }
+        framebuffer = 0;
+        textureId = 0;
+        framebufferGeneration = HtGlContext.current();
 
         // Generate the framebuffer if not already done.
         generateFramebuffer();

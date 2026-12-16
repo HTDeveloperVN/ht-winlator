@@ -12,6 +12,7 @@ public class VertexAttribute {
     private final String name;
     private final byte itemSize;
     private boolean needsUpdate = true;
+    private int bufferGeneration = -1; // HT_WV14
 
     public VertexAttribute(String name, int itemSize) {
         this.name = name;
@@ -28,6 +29,13 @@ public class VertexAttribute {
     }
 
     public void update() {
+        // HT_WV14: buffer/location cua context cu da chet.
+        if (bufferGeneration != HtGlContext.current()) {
+            bufferId = 0;
+            location = -1;
+            needsUpdate = true;
+            bufferGeneration = HtGlContext.current();
+        }
         if (!needsUpdate || buffer == null) return;
         if (bufferId == 0) {
             int[] bufferIds = new int[1];

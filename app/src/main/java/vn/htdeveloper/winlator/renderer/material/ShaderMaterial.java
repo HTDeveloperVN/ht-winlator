@@ -5,9 +5,11 @@ import android.opengl.GLES20;
 import android.util.Log;
 
 import androidx.collection.ArrayMap;
+import vn.htdeveloper.winlator.renderer.HtGlContext; // HT_WV14
 
 public class ShaderMaterial {
     public int programId;
+    private int programGeneration = -1; // HT_WV14
     private final ArrayMap<String, Integer> uniforms = new ArrayMap<>();
 
     public void setUniformNames(String... names) {
@@ -62,7 +64,13 @@ public class ShaderMaterial {
     }
 
     public void use() {
-        if (programId == 0) programId = compileShaders(getVertexShader(), getFragmentShader());
+        // HT_WV14: program cua context cu da chet -> bien dich lai,
+        // reset uniform locations ve -1 de lay lai theo program moi.
+        if (programId == 0 || programGeneration != HtGlContext.current()) {
+            programId = compileShaders(getVertexShader(), getFragmentShader());
+            programGeneration = HtGlContext.current();
+            for (int i = 0; i < uniforms.size(); i++) uniforms.put(uniforms.keyAt(i), -1);
+        }
         GLES20.glUseProgram(programId);
 
         for (int i = 0; i < uniforms.size(); i++) {

@@ -31,13 +31,13 @@ public class EffectComposer {
     private void initBuffers() {
 //        Log.d(TAG, "initBuffers() called");
 
-        if (readBuffer == null) {
+        if (readBuffer == null || !readBuffer.isAllocated()) { // HT_WV14
             readBuffer = new RenderTarget();
             readBuffer.allocateFramebuffer(renderer.getSurfaceWidth(), renderer.getSurfaceHeight());
 //            Log.d(TAG, "Initialized readBuffer with size: " + renderer.getSurfaceWidth() + "x" + renderer.getSurfaceHeight());
         }
 
-        if (writeBuffer == null) {
+        if (writeBuffer == null || !writeBuffer.isAllocated()) { // HT_WV14
             writeBuffer = new RenderTarget();
             writeBuffer.allocateFramebuffer(renderer.getSurfaceWidth(), renderer.getSurfaceHeight());
 //            Log.d(TAG, "Initialized writeBuffer with size: " + renderer.getSurfaceWidth() + "x" + renderer.getSurfaceHeight());
