@@ -732,7 +732,8 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
     // back to opening wfm.exe as before.
     private Shortcut createDirectExeShortcut(Container container, String exePath) {
         try {
-            File desktopFile = new File(getCacheDir(), "ht-direct-exe.desktop");
+            File desktopFile = new File(getCacheDir(), "ht-direct-exe-"
+                    + Integer.toHexString(exePath.hashCode()) + ".desktop"); // HT_WV15
             String content = "[Desktop Entry]\n"
                     + "Name=" + FileUtils.getName(exePath) + "\n"
                     + "Exec=wine " + exePath.replace("\\", "\\\\") + "\n"
@@ -742,7 +743,12 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
                     + "Icon=\n"
                     + "StartupWMClass=" + FileUtils.getName(exePath) + "\n\n"
                     + "[Extra Data]\n"
-                    + "container_id:" + container.id + "\n";
+                    + "container_id:" + container.id + "\n"
+                    + "graphicsDriver:" + HtGpuProfile.graphicsDriver() + "\n"
+                    + "graphicsDriverConfig:" + HtGpuProfile.graphicsDriverConfig() + "\n"
+                    + "dxwrapper:" + HtGpuProfile.dxWrapper() + "\n"
+                    + "dxwrapperConfig:" + HtGpuProfile.dxWrapperConfig(30) + "\n"
+                    + "screenSize:960x544\n"; // HT_WV15
             if (!FileUtils.writeString(desktopFile, content)) return null;
             return new Shortcut(container, desktopFile);
         } catch (Exception e) {
@@ -931,25 +937,48 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
                     xServerView.setVisibility(View.VISIBLE);
                     xServerView.requestLayout();
                     xServerView.invalidate();
-                    // GLSurfaceView.requestRender qua reflection: bien dich
-                    // duoc ke ca khi XServerView khong ke thua GLSurfaceView.
+                    xServerView.requestRender();
+                    // HT_WV15: bao Wine ve lai + dung lai scene GL
                     try {
-                        xServerView.getClass().getMethod("requestRender")
-                                .invoke(xServerView);
-                    } catch (Exception ignored2) {}
+                        if (xServer != null && xServer.windowManager != null) {
+                            int sent = xServer.windowManager.exposeAllMappedWindows();
+                            HtDiagLog.log(XServerDisplayActivity.this,
+                                    "resume expose sent=" + sent);
+                        }
+                    } catch (Throwable ignored) {}
+                    try {
+                        if (xServerView.getRenderer() != null)
+                            xServerView.getRenderer().forceRedrawScene();
+                    } catch (Throwable ignored) {}
                 }
-            } catch (Exception ignored) {}
+            } catch (Throwable ignored) {}
         }
     };
 
     private void htResumeRedraw() {
         try {
             handler.removeCallbacks(htResumeRedrawRunnable);
+            // HT_WV15: burst ve lien tuc 4 giay sau resume roi ve
+            // WHEN_DIRTY, tranh giu frame den khi Wine chua kip ve.
+            try {
+                if (xServerView != null) {
+                    xServerView.setRenderMode(
+                            android.opengl.GLSurfaceView.RENDERMODE_CONTINUOUSLY);
+                    handler.postDelayed(() -> {
+                        try {
+                            if (xServerView != null) xServerView.setRenderMode(
+                                    android.opengl.GLSurfaceView.RENDERMODE_WHEN_DIRTY);
+                        } catch (Throwable ignored) {}
+                    }, 4000);
+                }
+            } catch (Throwable ignored) {}
             handler.post(htResumeRedrawRunnable);
             handler.postDelayed(htResumeRedrawRunnable, 120);
             handler.postDelayed(htResumeRedrawRunnable, 400);
             handler.postDelayed(htResumeRedrawRunnable, 900);
-        } catch (Exception ignored) {}
+            handler.postDelayed(htResumeRedrawRunnable, 2000);
+            handler.postDelayed(htResumeRedrawRunnable, 4000);
+        } catch (Throwable ignored) {}
     }
 
 
@@ -965,8 +994,9 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
             sensorManager.registerListener(gyroListener, gyroSensor, SensorManager.SENSOR_DELAY_GAME);
         }
 
+        HtDiagLog.log(this, "onResume env=" + (environment != null)); // HT_WV15
+        try { if (xServerView != null) xServerView.onResume(); } catch (Throwable ignored) {}
         if (environment != null) {
-            xServerView.onResume();
             environment.onResume();
             // Proactive audio stream check
             ALSAServerComponent alsaComponent = environment.getComponent(ALSAServerComponent.class);
@@ -995,10 +1025,9 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
         // Check if we are entering Picture-in-Picture mode
         if (!isInPictureInPictureMode()) {
             // Only pause environment and xServerView if not in PiP mode
-            if (environment != null) {
-                environment.onPause();
-                xServerView.onPause();
-            }
+            HtDiagLog.log(this, "onPause env=" + (environment != null)); // HT_WV15
+            if (environment != null) environment.onPause();
+            try { if (xServerView != null) xServerView.onPause(); } catch (Throwable ignored) {}
         }
 
         savePlaytimeData();
@@ -1738,6 +1767,22 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
             if (shortcut != null) envVars.putAll(shortcut.getExtra("envVars"));
 
             // If WINEESYNC is not defined, default to "1"
+            // HT_WV15: NW.js vao title - flag qua NW_PRE_ARGS, khong
+            // sua file game. Chi ap khi game la NW.js that.
+            try {
+                String htRoot = getIntent().getStringExtra("ht_game_root");
+                if (htRoot != null && HtGpuProfile.isNwJsGame(new File(htRoot))) {
+                    if (!envVars.has("NW_PRE_ARGS"))
+                        envVars.put("NW_PRE_ARGS", HtGpuProfile.nwPreArgs());
+                    envVars.put("HT_NWJS", "1");
+                }
+                HtDiagLog.log(this, "start gpu=" + HtGpuProfile.gpuFamily()
+                        + " renderer=" + HtGpuProfile.renderer()
+                        + " driver=" + graphicsDriver
+                        + " dxwrapper=" + dxwrapper
+                        + " screen=" + screenSize
+                        + " nwPreArgs=" + envVars.get("NW_PRE_ARGS"));
+            } catch (Throwable ignored) {}
             if (!envVars.has("WINEESYNC")) {
                 envVars.put("WINEESYNC", "1");
             }
@@ -1763,6 +1808,17 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
             overrideEnvVars.clear(); // Clear overrideEnvVars as per smali logic
         }
 
+        // HT_WV15: ep cuoi cung sau container/shortcut/override de
+        // container cu (DXVK_HUD/TU_DEBUG/mailbox) khong ghi de profile.
+        try {
+            if (container == null || !container.isShowFPS())
+                envVars.remove("DXVK_HUD");
+            if (!HtGpuProfile.useTurnip()) envVars.remove("TU_DEBUG");
+            envVars.put("MESA_VK_WSI_PRESENT_MODE", "fifo");
+            String htRoot2 = getIntent().getStringExtra("ht_game_root");
+            if (htRoot2 != null && HtGpuProfile.isNwJsGame(new File(htRoot2)))
+                envVars.put("NW_PRE_ARGS", HtGpuProfile.nwPreArgs());
+        } catch (Throwable ignored) {}
         boolean enableGstreamer = container.isGstreamerWorkaround();
         if (shortcut != null && shortcut.hasExtra("gstreamerWorkaround")) {
             enableGstreamer = shortcut.getExtra("gstreamerWorkaround").equals("1");
@@ -2384,7 +2440,7 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
             }
         }
 
-        if (adrenoToolsDriverId != "System") {
+        if (!"System".equals(adrenoToolsDriverId) && HtGpuProfile.useTurnip()) { // HT_WV15
             AdrenotoolsManager adrenotoolsManager = new AdrenotoolsManager(this);
             adrenotoolsManager.setDriverById(envVars, imageFs, adrenoToolsDriverId);
         }
@@ -2402,7 +2458,7 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
         else if (frameSync.equals("Never")) {
             envVars.put("WRAPPER_DISABLE_PRESENT_WAIT", "1");
         }
-        envVars.put("MESA_VK_WSI_PRESENT_MODE", "mailbox");
+        envVars.put("MESA_VK_WSI_PRESENT_MODE", "fifo"); // HT_WV15
         if (!vkbasaltConfig.isEmpty()) {
             envVars.put("ENABLE_VKBASALT", "1");
             envVars.put("VKBASALT_CONFIG", vkbasaltConfig);
@@ -2739,8 +2795,8 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
         String args = "";
 
         if (shortcut != null) {
-            String execArgs = shortcut.getExtra("execArgs");
-            execArgs = !execArgs.isEmpty() ? " " + execArgs : "";
+            \1
+            try { String htR = getIntent().getStringExtra("ht_game_root"); if (htR != null && HtGpuProfile.isNwJsGame(new File(htR)) && !execArgs.contains("--in-process-gpu")) execArgs += " " + HtGpuProfile.nwPreArgs(); } catch (Throwable ignored) {} // HT_WV15
 
             if (shortcut.path.endsWith(".lnk")) {
                 args += "\"" + shortcut.path + "\"" + execArgs;

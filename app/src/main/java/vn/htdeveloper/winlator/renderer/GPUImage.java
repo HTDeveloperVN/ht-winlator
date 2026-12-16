@@ -52,11 +52,27 @@ public class GPUImage extends Texture {
         }
         super.allocateTexture(width, height, null);
         if (hardwareBufferPtr != 0) {
-            imageKHRPtr = createImageKHR(hardwareBufferPtr, textureId);
-            if (imageKHRPtr == 0) {
-                System.err.println("Error: Failed to create EGL image");
-                destroyHardwareBuffer(hardwareBufferPtr);
-                hardwareBufferPtr = 0;
+            long img = 0;
+            try { img = createImageKHR(hardwareBufferPtr, textureId); }
+            catch (Throwable ignored) {}
+            if (img != 0) {
+                imageKHRPtr = img;
+            } else {
+                // HT_WV15: createImageKHR fail (context moi sau Home) thi
+                // GIU hardwareBuffer de frame sau retry, khong huy vinh
+                // vien nhu truoc (texture incomplete = den mai). Fallback
+                // upload CPU tu virtualData cho frame nay.
+                System.err.println("HT_WV15: createImageKHR fail, retry sau");
+                textureId = 0;
+                allocatedGeneration = -1;
+                needsUpdate = true;
+                try {
+                    if (virtualData != null) {
+                        java.nio.ByteBuffer data = virtualData.duplicate();
+                        data.rewind();
+                        super.allocateTexture(width, height, data);
+                    }
+                } catch (Throwable ignored) {}
             }
         }
     }

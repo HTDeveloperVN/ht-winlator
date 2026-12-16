@@ -101,6 +101,34 @@ public class WindowManager extends XResourceManager {
         }
     }
 
+    // HT_WV15: Home resume - gui lai Expose + ConfigureNotify cho moi
+    // cua so dang mapped, Wine/NW.js moi ve lai frame (truoc day chi
+    // Expose khi map/resize nen resume giu buffer den vinh vien).
+    public int exposeAllMappedWindows() {
+        int sent = 0;
+        try {
+            for (int i = 0; i < windows.size(); i++) {
+                Window window = windows.valueAt(i);
+                if (window == null || window == rootWindow) continue;
+                if (!window.attributes.isMapped()) continue;
+                try {
+                    window.sendEvent(Event.EXPOSURE, new Expose(window));
+                    Window parent = window.getParent();
+                    ConfigureNotify notify = new ConfigureNotify(window, window,
+                            null, window.getX(), window.getY(),
+                            window.getWidth(), window.getHeight(),
+                            window.getBorderWidth(),
+                            window.attributes.isOverrideRedirect());
+                    window.sendEvent(Event.STRUCTURE_NOTIFY, notify);
+                    if (parent != null)
+                        parent.sendEvent(Event.SUBSTRUCTURE_NOTIFY, notify);
+                    sent++;
+                } catch (Throwable ignored) {}
+            }
+        } catch (Throwable ignored) {}
+        return sent;
+    }
+
     public void unmapWindow(Window window) {
         if (rootWindow.id != window.id && window.attributes.isMapped()) {
             window.attributes.setMapped(false);

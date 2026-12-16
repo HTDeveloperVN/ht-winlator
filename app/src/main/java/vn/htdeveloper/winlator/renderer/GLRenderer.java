@@ -342,6 +342,25 @@ public class GLRenderer implements GLSurfaceView.Renderer, WindowManager.OnWindo
         return Drawable.fromBitmap(bitmap);
     }
 
+    // HT_WV15: ep dung lai scene + danh dau texture can upload lai
+    // sau Home resume, roi requestRender. Chay tren GL thread.
+    public void forceRedrawScene() {
+        xServerView.queueEvent(() -> {
+            try {
+                updateScene();
+                for (RenderableWindow rw : renderableWindows) {
+                    try {
+                        if (rw != null && rw.content != null
+                                && rw.content.getTexture() != null)
+                            rw.content.getTexture().setNeedsUpdate(true);
+                    } catch (Throwable ignored) {}
+                }
+            } catch (Throwable ignored) {}
+            xServerView.requestRender();
+        });
+        xServerView.requestRender();
+    }
+
     private void updateScene() {
         try (XLock lock = xServer.lock(XServer.Lockable.WINDOW_MANAGER, XServer.Lockable.DRAWABLE_MANAGER)) {
             renderableWindows.clear();
@@ -357,7 +376,7 @@ public class GLRenderer implements GLSurfaceView.Renderer, WindowManager.OnWindo
             if (unviewableWMClasses != null) {
                 String wmClass = window.getClassName();
                 for (String unviewableWMClass : unviewableWMClasses) {
-                    if (wmClass.contains(unviewableWMClass)) {
+                    if (wmClass != null && wmClass.contains(unviewableWMClass)) // HT_WV15 {
                         if (window.attributes.isEnabled()) window.disableAllDescendants();
                         viewable = false;
                         break;
@@ -373,8 +392,8 @@ public class GLRenderer implements GLSurfaceView.Renderer, WindowManager.OnWindo
 
                     if (width >= 320 && height >= 200 && width < xServer.screenInfo.width && height < xServer.screenInfo.height) {
                         Window parent = window.getParent();
-                        boolean parentHasWMClass = parent.getClassName().contains(forceFullscreenWMClass);
-                        boolean hasWMClass = window.getClassName().contains(forceFullscreenWMClass);
+                        boolean parentHasWMClass = parent != null && parent.getClassName() != null && parent.getClassName().contains(forceFullscreenWMClass); // HT_WV15
+                        boolean hasWMClass = window.getClassName() != null && window.getClassName().contains(forceFullscreenWMClass); // HT_WV15
                         if (hasWMClass) {
                             forceFullscreen = !parentHasWMClass && window.getChildCount() == 0;
                         }

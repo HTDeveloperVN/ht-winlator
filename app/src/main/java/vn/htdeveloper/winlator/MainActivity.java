@@ -46,11 +46,14 @@ import vn.htdeveloper.winlator.contents.ContentProfile;
 import vn.htdeveloper.winlator.contents.ContentsManager;
 import vn.htdeveloper.winlator.core.Callback;
 import vn.htdeveloper.winlator.core.PreloaderDialog;
+import vn.htdeveloper.winlator.container.Container;
 import vn.htdeveloper.winlator.container.ContainerManager;
 import vn.htdeveloper.winlator.inputcontrols.ControllerManager;
 import vn.htdeveloper.winlator.saves.Save;
 import vn.htdeveloper.winlator.saves.SaveManager;
 import vn.htdeveloper.winlator.xenvironment.ImageFsInstaller;
+
+import org.json.JSONObject;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -166,6 +169,7 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
             if (!waitingForPerms) {
                 ImageFsInstaller.installIfNeeded(this, () ->
                         checkForAndInstallAssetContents(() -> {
+                            htLaunchIfRequested(); // HT_WV15
                             if (!allAccessFilesDialogDismissed
                                     && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
                                     && !Environment.isExternalStorageManager()) {
@@ -196,6 +200,120 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
      *
      * The PreloaderDialog appears only when an install actually starts.
      */
+    // HT_WV15: HT chinh gui ht_game_root/ht_game_exe/ht_profile_json ->
+    // tu tim/tao container htAuto dung GPU, o G: = thu muc game (save
+    // dung cho), mo thang game. Khong dung container khach tu tao.
+    private boolean htLaunchDone = false;
+    private void htLaunchIfRequested() {
+        if (htLaunchDone) return;
+        try {
+            Intent intent = getIntent();
+            String root = intent.getStringExtra("ht_game_root");
+            if (root == null || root.isEmpty()) return;
+            File gameRoot = new File(root);
+            String exeName = intent.getStringExtra("ht_game_exe");
+            if (exeName == null || exeName.isEmpty()) exeName = "Game.exe";
+            // exe co the la duong dan day du hoac ten file
+            File exeFile = new File(exeName);
+            if (!exeFile.isFile()) exeFile = new File(gameRoot, exeName);
+            if (!gameRoot.isDirectory() || !exeFile.isFile()) {
+                HtDiagLog.log(this, "htLaunch: khong thay game root=" + root
+                        + " exe=" + exeName);
+                return;
+            }
+            htLaunchDone = true;
+            HtGpuProfile.storeFromIntent(this, intent);
+            final String exeBase = exeFile.getName();
+            final String rootPath = gameRoot.getAbsolutePath();
+            int fpsCap = 30;
+            try {
+                String json = intent.getStringExtra("ht_profile_json");
+                if (json != null) fpsCap = new JSONObject(json).optInt("fpsCap", 30);
+            } catch (Throwable ignored) {}
+            final int fps = fpsCap > 0 ? fpsCap : 30;
+
+            Container auto = null;
+            String wineVersion = null;
+            for (Container c : containerManager.getContainers()) {
+                if (wineVersion == null) wineVersion = c.getWineVersion();
+                if ("1".equals(c.getExtra("htAuto"))) { auto = c; break; }
+            }
+            if (auto != null) {
+                htApplyProfileAndLaunch(auto, rootPath, exeBase, fps);
+                return;
+            }
+            JSONObject data = new JSONObject();
+            data.put("name", "HT Auto");
+            data.put("screenSize", "960x544");
+            data.put("graphicsDriver", HtGpuProfile.graphicsDriver());
+            data.put("graphicsDriverConfig", HtGpuProfile.graphicsDriverConfig());
+            data.put("dxwrapper", HtGpuProfile.dxWrapper());
+            data.put("dxwrapperConfig", HtGpuProfile.dxWrapperConfig(fps));
+            data.put("ddrawrapper", "wined3d");
+            data.put("wincomponents", Container.DEFAULT_WINCOMPONENTS);
+            data.put("drives", Container.DEFAULT_DRIVES + "G:" + rootPath);
+            data.put("showFPS", true);
+            data.put("startupSelection", (int) Container.STARTUP_SELECTION_ESSENTIAL);
+            // wineVersion bat buoc: thieu la createContainer tra null
+            data.put("wineVersion", wineVersion != null && !wineVersion.isEmpty()
+                    ? wineVersion
+                    : vn.htdeveloper.winlator.core.WineInfo.MAIN_WINE_VERSION.identifier());
+            JSONObject extra = new JSONObject();
+            extra.put("htAuto", "1");
+            data.put("extraData", extra);
+            HtDiagLog.log(this, "htLaunch: tao container htAuto gpu="
+                    + HtGpuProfile.gpuFamily() + " root=" + rootPath);
+            preloaderDialog.show(R.string.creating_container);
+            containerManager.createContainerAsync(data, new ContentsManager(this),
+                    (container) -> {
+                        preloaderDialog.close();
+                        if (container != null) {
+                            container.putExtra("htAuto", "1");
+                            htApplyProfileAndLaunch(container, rootPath, exeBase, fps);
+                        } else {
+                            HtDiagLog.log(this, "htLaunch: tao container THAT BAI");
+                        }
+                    });
+        } catch (Throwable e) {
+            HtDiagLog.log(this, "htLaunch loi: " + e);
+        }
+    }
+
+    private void htApplyProfileAndLaunch(Container c, String rootPath,
+                                         String exeBase, int fps) {
+        try {
+            c.setGraphicsDriver(HtGpuProfile.graphicsDriver());
+            c.setGraphicsDriverConfig(HtGpuProfile.graphicsDriverConfig());
+            c.setDXWrapper(HtGpuProfile.dxWrapper());
+            c.setDXWrapperConfig(HtGpuProfile.dxWrapperConfig(fps));
+            c.setScreenSize("960x544");
+            c.setShowFPS(true);
+            String drives = c.getDrives();
+            if (drives == null) drives = Container.DEFAULT_DRIVES;
+            // thay o G: cu bang thu muc game hien tai
+            drives = drives.replaceAll("G:[^A-Z]*?(?=[A-Z]:|$)", "");
+            if (!drives.contains("D:"))
+                drives = Container.DEFAULT_DRIVES + drives;
+            c.setDrives(drives + "G:" + rootPath);
+            c.putExtra("htAuto", "1");
+            c.saveData();
+            HtDiagLog.log(this, "htLaunch: mo container=" + c.id
+                    + " exe=G:\\" + exeBase + " gpu=" + HtGpuProfile.gpuFamily());
+            Intent launch = new Intent(this, XServerDisplayActivity.class);
+            launch.putExtra("container_id", c.id);
+            launch.putExtra("exe_path", "G:\\" + exeBase);
+            launch.putExtra("ht_game_root", rootPath);
+            launch.putExtra("ht_game_exe", exeBase);
+            String json = getIntent().getStringExtra("ht_profile_json");
+            if (json != null) launch.putExtra("ht_profile_json", json);
+            String save = getIntent().getStringExtra("ht_save_dir");
+            if (save != null) launch.putExtra("ht_save_dir", save);
+            startActivity(launch);
+        } catch (Throwable e) {
+            HtDiagLog.log(this, "htApplyProfile loi: " + e);
+        }
+    }
+
     private void checkForAndInstallAssetContents(@Nullable Runnable onCompletion) {
 
         Executors.newSingleThreadExecutor().execute(() -> {
