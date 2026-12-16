@@ -356,6 +356,7 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
                 handler.postDelayed(this, SAVE_INTERVAL_MS);
             }
         };
+        handler.removeCallbacks(savePlaytimeRunnable);
         handler.postDelayed(savePlaytimeRunnable, SAVE_INTERVAL_MS);
 
 
@@ -877,8 +878,8 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
         final int[] tries = {0};
         Runnable attempt = new Runnable() {
             @Override public void run() {
-                if (!hasWindowFocus()) { touchpadView.postDelayed(this, 50); return; }
-                if (!touchpadView.isAttachedToWindow()) { touchpadView.postDelayed(this, 50); return; }
+                if (!hasWindowFocus()) { if (++tries[0] <= 40) touchpadView.postDelayed(this, 50); return; }
+                if (!touchpadView.isAttachedToWindow()) { if (++tries[0] <= 40) touchpadView.postDelayed(this, 50); return; }
 
                 // Make sure the view can take focus
                 touchpadView.setFocusableInTouchMode(true);
@@ -920,11 +921,45 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
         }
     }
 
+    // HT_WV13_RESUME: Home ra vao lai khong den. onPause dung Wine +
+    // GLSurfaceView (EGL surface/context mat), Wine dung yen khong sinh
+    // frame X moi nen phai ep ve lai nhieu moc sau khi surface tao lai.
+    private final Runnable htResumeRedrawRunnable = new Runnable() {
+        @Override public void run() {
+            try {
+                if (xServerView != null) {
+                    xServerView.setVisibility(View.VISIBLE);
+                    xServerView.requestLayout();
+                    xServerView.invalidate();
+                    // GLSurfaceView.requestRender qua reflection: bien dich
+                    // duoc ke ca khi XServerView khong ke thua GLSurfaceView.
+                    try {
+                        xServerView.getClass().getMethod("requestRender")
+                                .invoke(xServerView);
+                    } catch (Exception ignored2) {}
+                }
+            } catch (Exception ignored) {}
+        }
+    };
+
+    private void htResumeRedraw() {
+        try {
+            handler.removeCallbacks(htResumeRedrawRunnable);
+            handler.post(htResumeRedrawRunnable);
+            handler.postDelayed(htResumeRedrawRunnable, 120);
+            handler.postDelayed(htResumeRedrawRunnable, 400);
+            handler.postDelayed(htResumeRedrawRunnable, 900);
+        } catch (Exception ignored) {}
+    }
+
+
 
     @Override
     public void onResume() {
         super.onResume();
-        boolean gyroEnabled = preferences.getBoolean("gyro_enabled", true);
+        HtGpuProfile.storeFromIntent(this, getIntent());
+        htResumeRedraw();
+        boolean gyroEnabled = preferences.getBoolean("gyro_enabled", false);
 
         if (gyroEnabled) {
             // Re-register the sensor listener when the activity is resumed
@@ -942,6 +977,7 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
             }
         }
         startTime = System.currentTimeMillis();
+        handler.removeCallbacks(savePlaytimeRunnable);
         handler.postDelayed(savePlaytimeRunnable, SAVE_INTERVAL_MS);
         ProcessHelper.resumeAllWineProcesses();
     }
@@ -949,7 +985,7 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
     @Override
     public void onPause() {
         super.onPause();
-        boolean gyroEnabled = preferences.getBoolean("gyro_enabled", true);
+        boolean gyroEnabled = preferences.getBoolean("gyro_enabled", false);
 
         if (gyroEnabled) {
             // Unregister the sensor listener when the activity is paused
@@ -1529,6 +1565,7 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) htResumeRedraw(); // HT_WV13_FOCUS
         if (!hasFocus) {
             if (pointerCaptureRequested && touchpadView != null) {
                 touchpadView.releasePointerCapture();
