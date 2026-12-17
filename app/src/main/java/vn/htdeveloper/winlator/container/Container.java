@@ -7,6 +7,7 @@ import vn.htdeveloper.winlator.XrActivity;
 import vn.htdeveloper.winlator.box86_64.Box86_64Preset;
 import vn.htdeveloper.winlator.core.DefaultVersion;
 import vn.htdeveloper.winlator.core.EnvVars;
+import vn.htdeveloper.winlator.core.HtAutoProfile;
 import vn.htdeveloper.winlator.core.FileUtils;
 import vn.htdeveloper.winlator.core.KeyValueSet;
 import vn.htdeveloper.winlator.core.WineInfo;
@@ -52,11 +53,11 @@ public class Container {
     public static final byte MAX_DRIVE_LETTERS = 26;
     public final int id;
     private String name;
-    private String screenSize = DEFAULT_SCREEN_SIZE;
-    private String envVars = DEFAULT_ENV_VARS;
-    private String graphicsDriver = DEFAULT_GRAPHICS_DRIVER;
-    private String graphicsDriverConfig = DEFAULT_GRAPHICSDRIVERCONFIG;
-    private String dxwrapper = DEFAULT_DXWRAPPER;
+    private String screenSize = HtAutoProfile.screenSize();
+    private String envVars = HtAutoProfile.envVars(DEFAULT_ENV_VARS);
+    private String graphicsDriver = HtAutoProfile.graphicsDriver();
+    private String graphicsDriverConfig = HtAutoProfile.graphicsDriverConfig(DEFAULT_GRAPHICSDRIVERCONFIG);
+    private String dxwrapper = HtAutoProfile.dxwrapper();
     private String ddrawrapper = DEFAULT_DDRAWRAPPER;
     private String dxwrapperConfig = "";
     private String wincomponents = DEFAULT_WINCOMPONENTS;
@@ -70,7 +71,7 @@ public class Container {
     private String cpuList;
     private String cpuListWoW64;
     private String desktopTheme = WineThemeManager.DEFAULT_DESKTOP_THEME;
-    private String box64Preset = Box86_64Preset.PERFORMANCE; // HT v10: default for Dimensity 9300+ (was COMPATIBILITY)
+    private String box64Preset = HtAutoProfile.box64Preset(); // HT auto setting theo may khach
     private File rootDir;
     private JSONObject extraData;
     private int rcfileId = 0;
